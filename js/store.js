@@ -80,7 +80,7 @@ const homeList = (() => { let l; return () => l ||= (() => {
   while (left.some(c => c.length)) left.forEach(c => c.length && pick.push(c.shift()));
   return pick;
 })(); })();
-const moreHtml = () => { const all = homeList().length, n = Math.min(home.n, all); return `<p role="status">Showing ${n} of ${all} products</p>${n < all ? `<button class="btn alt" data-more>Show more products</button>` : `<a class="btn alt" href="#shop">Filter and sort all products</a>`}`; };
+const moreHtml = () => home.n < homeList().length ? `<button class="btn alt" data-more>Show more products</button>` : `<a class="btn alt" href="#shop">Filter and sort all products</a>`;
 function showMore() {
   const from = home.n; home.n += STEP; $("#homeGrid").insertAdjacentHTML("beforeend", homeList().slice(from, home.n).map(card).join("")); $("#homeMore").innerHTML = moreHtml();
   $(`#homeGrid>:nth-child(${from + 1}) h3 a`)?.focus({ preventScroll: true });
