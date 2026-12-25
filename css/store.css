@@ -180,3 +180,8 @@ h1:focus{outline:0;box-shadow:none}.sub{font-size:20px}.lab{margin-bottom:8px}.l
 .out{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}footer .out{display:flex;align-items:center;min-height:44px}footer .out:hover{text-decoration:underline}
 @media(max-width:1023px){.cats .out{font-size:18px;min-height:52px;align-items:center;border-bottom:1px solid #2b3d78}}
 .box+.over{margin-top:24px}.cats .out{font-weight:500}
+
+/* home: show more */
+.showmore{display:grid;justify-items:center;gap:12px;margin-top:30px;color:var(--soft)}.showmore .btn{min-width:min(300px,100%)}
+@media(min-width:701px) and (max-width:1023px){#homeGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.showmore .btn{width:100%}}

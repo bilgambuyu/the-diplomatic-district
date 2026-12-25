@@ -78,10 +78,22 @@ function inviteHtml() {
 }
 const rail = (title, href, link, list, cls = "") => `<section class="sec ${cls}"><div class="wrap"><div class="head"><h2>${title}</h2>${href ? `<a href="${href}">${link}</a>` : ""}</div><div class="rail" tabindex="0" role="group" aria-label="${title}">${list.map(card).join("")}</div></div></section>`;
 const recent = not => { const r = seen.filter(s => s !== not).map(bySku).slice(0, 8); return r.length > 1 ? rail("Recently viewed", "", "", r) : ""; };
-function home() {
-  const pick = ["TDD-735", "TDD-630", "TDD-605", "TDD-603", "TDD-713", "TDD-301", "TDD-609", "TDD-616"].map(bySku).filter(Boolean);
+// "Show more" on the home page: the hand-picked eight first, then one from each category in turn.
+const FIRST = 8, STEP = 12;
+const homeList = (() => { let l; return () => l ||= (() => {
+  const pick = ["TDD-735", "TDD-630", "TDD-605", "TDD-603", "TDD-713", "TDD-301", "TDD-609", "TDD-616"].map(bySku).filter(Boolean), left = CATEGORIES.map(c => inCat(c.id).filter(p => !pick.includes(p)));
+  while (left.some(c => c.length)) left.forEach(c => c.length && pick.push(c.shift()));
+  return pick;
+})(); })();
+const moreHtml = () => { const all = homeList().length, n = Math.min(home.n, all); return `<p role="status">Showing ${n} of ${all} products</p>${n < all ? `<button class="btn alt" data-more>Show more products</button>` : `<a class="btn alt" href="#shop">Filter and sort all products</a>`}`; };
+function showMore() {
+  const from = home.n; home.n += STEP; $("#homeGrid").insertAdjacentHTML("beforeend", homeList().slice(from, home.n).map(card).join("")); $("#homeMore").innerHTML = moreHtml();
+  $(`#homeGrid>:nth-child(${from + 1}) h3 a`)?.focus({ preventScroll: true });
+}
+function home(back) {
+  if (!back) home.n = FIRST;
   view.innerHTML = `<section class="sec"><div class="wrap"><div class="head"><h2>Shop by category</h2><a href="#shop">Shop all</a></div><div class="tiles">${CATEGORIES.filter(c => inCat(c.id).length).map(c => `<a class="tile" href="#shop-${c.id}"><span class="pic">${picture(inCat(c.id)[0], "", "(max-width:700px) 23vw, 290px")}</span><b>${c.name}</b><small>${c.note}</small></a>`).join("")}</div></div></section>
-<section class="sec tight"><div class="wrap"><div class="head"><h2>A good place to start</h2></div><div class="grid">${pick.map(card).join("")}</div></div></section>
+<section class="sec tight"><div class="wrap"><div class="head"><h2>A good place to start</h2></div><div class="grid" id="homeGrid">${homeList().slice(0, home.n).map(card).join("")}</div><div class="showmore" id="homeMore">${moreHtml()}</div></div></section>
 <section class="sec invite" id="invite">${inviteHtml()}</section>
 ${rail("Suits for every card", "#shop-suits", "All suits", ["TDD-720", "TDD-725", "TDD-714", "TDD-721", "TDD-701", "TDD-738", "TDD-710", "TDD-733"].map(bySku).filter(Boolean))}${rail("Shoes for long receptions", "#shop-shoes", "All shoes", inCat("shoes").slice(0, 8))}${rail("On the wrist", "#shop-watches", "All watches", inCat("watches"), "night")}${recent()}
 <section class="facts"><div class="wrap"><div><h3>Delivery</h3><p>Standard ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}.</p></div><div><h3>14 days to change your mind</h3><p>Withdraw online in two steps, without giving a reason.</p></div><div><h3>Not sure what to wear?</h3><p><a href="#dress-codes">Read the dress codes</a> in plain words.</p></div></div></section>`;
@@ -220,7 +232,7 @@ function route() {
   }
   now = h; forward = false; hero.hidden = h !== "home"; closeAll(); item.io?.disconnect();
   const [, kind, id] = h.match(/^(shop|for|item)-(.+)$/) || [];
-  if (h === "home") home(); else if (h === "shop" || h === "search") shop(); else if (kind === "shop" && CATEGORIES.some(c => c.id === id)) shop(id); else if (kind === "for" && CODES.some(c => c.id === id)) shop(null, id);
+  if (h === "home") home(back); else if (h === "shop" || h === "search") shop(); else if (kind === "shop" && CATEGORIES.some(c => c.id === id)) shop(id); else if (kind === "for" && CODES.some(c => c.id === id)) shop(null, id);
   else if (kind === "item") item(id); else if (h === "saved") savedPage(); else if (h === "dress-codes") codesPage(); else if (h === "checkout") checkout(); else if (h === "withdraw") withdraw(); else if (pages.route(h)) ;
   else if (TEXT[h]) view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>${TEXT[h][0]}</h1>${TEXT[h][1]}</div></section>`; else missing();
   $$("#cats a").forEach(a => a.getAttribute("href") === "#" + h ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -241,8 +253,9 @@ small.addEventListener("change", () => { menu(false); if (sheet.open && sheet.cl
 document.addEventListener("click", e => {
   if (e.target.closest(".skip")) { e.preventDefault(); $("#main").focus(); return; }
   const a = e.target.closest("a[href^='#']"); if (a) { forward = true; if (a.getAttribute("href") === location.hash) { e.preventDefault(); route(); scrollTo(0, 0); } }
-  const t = e.target.closest("[data-add],[data-save],[data-try],[data-code],[data-shut],[data-n],[data-rm],[data-opt],[data-size],[data-q],[data-buy],[data-zoom],[data-undo],[data-off],[data-clear]"); if (!t) return; const d = t.dataset;
+  const t = e.target.closest("[data-add],[data-save],[data-try],[data-code],[data-shut],[data-n],[data-rm],[data-opt],[data-size],[data-q],[data-buy],[data-zoom],[data-undo],[data-off],[data-clear],[data-more]"); if (!t) return; const d = t.dataset;
   if (d.add) add(d.add);
+  else if ("more" in d) showMore();
   else if (d.save) { const on = !saved.includes(d.save); saved = on ? [...saved, d.save] : saved.filter(x => x !== d.save); sync(); if (now === "saved") savedPage(); on ? toast("Saved", "View saved", () => { forward = true; location.hash = "saved"; }) : toast("Removed from saved"); }
   else if (d.try) { tryOn = d.try; drawHero(); $(`[data-try="${tryOn}"]`).focus({ preventScroll: true }); }
   else if (d.code) { code = d.code; $("#invite").innerHTML = inviteHtml(); $(`[data-code="${code}"]`).focus({ preventScroll: true }); }
