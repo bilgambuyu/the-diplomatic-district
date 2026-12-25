@@ -24,6 +24,10 @@ Then open http://localhost:8000. Any static web host can serve this folder.
 | `img/` | Logos used on the site |
 | `brand/` | Full logo set in SVG and PNG |
 
+## Source attribution
+
+The currently pictured catalogue items use locally stored reference images from Temu listings supplied for this preview. Each product page links visibly to its source listing. Confirm that you have permission to use each image and product description before launch; replace them with licensed or original assets where necessary.
+
 ## Add a product photo
 
 Put the files in `img/products/` and list them on the product in `js/products.js`:
