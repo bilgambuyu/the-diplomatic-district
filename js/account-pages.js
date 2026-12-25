@@ -6,7 +6,7 @@ const accountPages = S => {
   const SAY = {
     credentials: "That email and password don’t match. Try again or reset your password.", exists: "There is already an account with this email. Sign in instead.", no_preview: "No preview account uses this email yet. Create one first.",
     unconfirmed: "Please confirm your email first. We can send the link again.", slow: "Too many tries. Wait a few minutes and try again.", weak: "Choose a stronger password with at least 10 characters.", same: "Choose a password you haven’t used here before.",
-    not_found: "We can’t find an order with that number and email. Check both and try again.", too_late: "This can’t be changed online any more. Please contact us.", unavailable: "Something in your bag is no longer available. Check your bag and try again.", sign_in: "Please sign in again.", photo: "We couldn’t open that picture. Try a JPG or PNG photo.", failed: "That didn’t work. Check your connection and try again."
+    not_found: "We can’t find an order with that number and email. Check both and try again.", too_late: "This can’t be changed online any more. Please contact us.", unavailable: "Something in your bag is no longer available. Check your bag and try again.", sign_in: "Please sign in again.", stars: "Choose how many stars first.", not_bought: "You can review this once your order has been delivered.", photo: "We couldn’t open that picture. Try a JPG or PNG photo.", failed: "That didn’t work. Check your connection and try again."
   };
   const say = e => SAY[e?.code] || SAY.failed;
   const page = (h, c = "") => { view.innerHTML = `<section class="sec"><div class="wrap ${c}">${h}</div></section>`; };
@@ -74,13 +74,14 @@ const accountPages = S => {
 <div class="prod order2"><div><h2 class="sub">Tracking</h2>${o.withdrawn_at ? `<p class="box">Your withdrawal was received on ${day(o.withdrawn_at, 1)}.</p>` : ""}${steps(o)}
 ${o.tracking_number ? `<p class="box">${esc(o.carrier || "Carrier")}: <b>${esc(o.tracking_number)}</b>${/^https:\/\//.test(o.tracking_url) ? `<br><a href="${esc(o.tracking_url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a>` : ""}</p>` : ""}
 ${!A.live && FLOW.indexOf(o.status) > -1 && o.status !== "delivered" ? `<p class="box small">Preview only: see what the customer sees next. <button class="link" data-next>Move to the next step</button></p>` : ""}</div>
-<div><h2 class="sub">Items</h2>${o.items.map(i => { const p = bySku(i.sku), t = `<h3>${esc(i.name)}</h3>`; return `<div class="line"><div class="pic">${thumb(i)}</div><div>${p ? `<a href="#item-${p.slug}">${t}</a>` : t}<p class="small">${i.size ? `Size ${esc(i.size)}, ` : ""}quantity ${i.qty}</p></div><b>${cents(i.qty * i.price_cents)}</b></div>`; }).join("")}
+<div><h2 class="sub">Items</h2>${o.items.map(i => { const p = bySku(i.sku), t = `<h3>${esc(i.name)}</h3>`; return `<div class="line"><div class="pic">${thumb(i)}</div><div>${p ? `<a href="#item-${p.slug}">${t}</a>` : t}<p class="small">${i.size ? `Size ${esc(i.size)}, ` : ""}quantity ${i.qty}</p>${mine && p && o.status === "delivered" ? `<a class="small" href="#item-${p.slug}" data-rev aria-label="Review ${esc(i.name)}">Write a review</a>` : ""}</div><b>${cents(i.qty * i.price_cents)}</b></div>`; }).join("")}
 <div class="sum"><p><span>Items</span><span>${cents(o.items_cents)}</span></p><p><span>${o.ship_method === "express" ? "Express" : "Standard"} delivery</span><span>${o.ship_cents ? cents(o.ship_cents) : "Free"}</span></p><p class="tot"><span>Total</span><span>${cents(o.total_cents)}</span></p></div><p class="small">${o.paid ? "Paid" : "No payment has been taken."}</p>
 ${mine ? `<h2 class="sub">Delivery to</h2><p>${[o.full_name, o.street, `${o.zip} ${o.city}`, o.country, o.phone].filter(Boolean).map(esc).join("<br>")}</p><div class="acts"><button class="btn" data-again>Buy again</button>${o.status === "received" ? `<button class="btn alt" data-cancel>Cancel order</button>` : ""}${canWithdraw(o) ? `<a class="btn alt" href="#withdraw" data-wd>Withdraw from contract</a>` : ""}</div>` : ""}</div></div>`;
   function wire(o, el, again) {
     const on = (s, f) => { const b = $(s, el); if (b) b.onclick = f; };
     on("[data-next]", async () => { await A.next(o.number); again(); });
     on("[data-wd]", () => { S.withdrawFor = { order: o.number, email: o.email, name: o.full_name }; });
+    $$("[data-rev]", el).forEach(a => a.onclick = () => { toReviews = true; });
     on("[data-again]", () => { const n = o.items.filter(i => { const p = bySku(i.sku); return p && p.price != null && (!p.sizes || p.sizes.includes(i.size)); }); n.forEach(i => S.add(i.sku, i.qty, i.size, true)); n.length ? S.openBag() : toast("These items are no longer available"); });
     on("[data-cancel]", e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Yes, cancel this order"; return; } b.disabled = true; A.cancel(o.number).then(() => { toast("Order cancelled"); again(); }, x => { toast(say(x)); again(); }); });
   }
@@ -104,7 +105,7 @@ ${mine ? `<h2 class="sub">Delivery to</h2><p>${[o.full_name, o.street, `${o.zip}
   const details = () => {
     const p = A.profile || {}; page(`${head("My details", "my-details")}<div class="over"><div><h2 class="sub">Profile photo</h2><div class="photo"><div class="face" id="face">${face(p)}</div><div><button class="btn alt" id="pick">${p.photo ? "Change photo" : "Upload photo"}</button><button class="link" id="unpick" ${p.photo ? "" : "hidden"}>Remove photo</button><p class="small">Only you and the shop can see it.</p><p class="err" id="phErr" role="alert" hidden></p></div><input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden></div>
 <form id="af"><h2 class="sub">Personal details</h2>${field("full_name", "Full name", "text", "name", p.full_name)}${field("phone", "Phone number", "tel", "tel", p.phone, 1)}${field("street", "Street and number", "text", "address-line1", p.street, 1)}<div class="two">${field("zip", "Postcode", "text", "postal-code", p.zip, 1)}${field("city", "City", "text", "address-level2", p.city, 1)}</div>${field("country", "Country", "text", "country-name", p.country || "Austria", 1)}<button class="btn">Save changes</button></form></div>
-<div><div class="box"><h2 class="sub">Sign-in</h2><p>Email: <b class="mail">${esc(A.user.email)}</b></p><form id="pf">${field("password", "New password", "password", "new-password")}<button class="btn alt">Change password</button></form></div><div class="box danger"><h2 class="sub">Delete account</h2><p class="small">This removes your login, photo, phone number, address and saved items. Past orders are kept only as long as the law requires.</p><button class="btn alt" data-del>Delete my account</button></div></div></div>`);
+<div><div class="box"><h2 class="sub">Sign-in</h2><p>Email: <b class="mail">${esc(A.user.email)}</b></p><form id="pf">${field("password", "New password", "password", "new-password")}<button class="btn alt">Change password</button></form></div><div class="box danger"><h2 class="sub">Delete account</h2><p class="small">This removes your login, photo, phone number, address, saved items and reviews. Past orders are kept only as long as the law requires.</p><button class="btn alt" data-del>Delete my account</button></div></div></div>`);
     form("#af", async d => { for (const k in d) d[k] = d[k].trim(); await A.saveProfile(d); if (!A.profile.photo) $("#face").innerHTML = face(A.profile); toast("Your details are saved"); });
     const pick = $("#pick"), un = $("#unpick"), file = $("#file"), pe = $("#phErr");
     const setPhoto = async get => { pick.disabled = un.disabled = true; pe.hidden = true; try { const photo = await get(); await A.saveProfile({ photo }); S.drawUser(); $("#face").innerHTML = face(A.profile); pick.textContent = photo ? "Change photo" : "Upload photo"; un.hidden = !photo; toast(photo ? "Your photo is saved" : "Your photo is removed"); } catch (x) { pe.textContent = say(x); pe.hidden = false; } finally { pick.disabled = un.disabled = false; pick.focus(); } };
@@ -113,6 +114,19 @@ ${mine ? `<h2 class="sub">Delivery to</h2><p>${[o.full_name, o.street, `${o.zip}
     const pf = form("#pf", async d => { await A.setPassword(d.password); pf.reset(); toast(A.live ? "Password changed" : "In the live shop, your password is now changed"); });
     $("[data-del]").onclick = async e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Yes, delete it for good"; return; } b.disabled = true; try { await A.remove(); S.signedOut(); go("home"); toast("Your account has been deleted"); } catch (x) { b.disabled = false; toast(say(x)); } };
   };
+
+  /* reviews: only from customers whose order was delivered */
+  let toReviews = false;
+  const reviews = p => fill(() => A.reviews(p.sku), (d, el) => {
+    const me = d.list.find(r => r.mine), n = d.list.length, avg = n ? d.list.reduce((s, r) => s + r.rating, 0) / n : 0;
+    el.innerHTML = `${n ? `<p class="score">${S.stars(avg)} <b>${avg.toFixed(1)}</b> from ${n} review${n === 1 ? "" : "s"}</p>` : ""}<p class="small">Only customers who received this item from us can review it.</p>
+<div class="rvs">${d.list.map(r => `<article class="rv"><p>${S.stars(r.rating)} <b>${esc(r.name)}</b></p>${r.body ? `<p>${esc(r.body)}</p>` : ""}<p class="small">${day(r.at)}, received this item${r.mine ? ` <button class="link" data-drop>Delete my review</button>` : ""}</p></article>`).join("") || `<p class="box">No reviews yet.${d.can ? " Be the first." : ""}</p>`}</div>
+${d.can ? `<form id="rf"><h3>${me ? "Change your review" : "Write a review"}</h3><fieldset class="pick"><legend>Your rating</legend>${[5, 4, 3, 2, 1].map(i => `<input class="sr" type="radio" name="rating" id="r${i}" value="${i}" ${me?.rating === i ? "checked" : ""}><label for="r${i}"><span class="sr">${i} star${i === 1 ? "" : "s"}</span><span aria-hidden="true">★</span></label>`).join("")}</fieldset><div class="field"><label for="rb">Your review <small>(optional)</small></label><textarea id="rb" name="body" rows="4" maxlength="1000">${esc(me?.body || "")}</textarea></div><p class="small">Shown with your first name and the first letter of your last name.</p><button class="btn">${me ? "Save review" : "Post review"}</button></form>` : ""}`;
+    const again = () => { S.loadStats(); return reviews(p); };
+    if (d.can) form("#rf", async v => { if (!v.rating) throw { code: "stars" }; await A.saveReview(p.sku, +v.rating, v.body.trim()); toast("Thank you for your review"); again(); });
+    const b = $("[data-drop]", el); if (b) b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Yes, delete it"; return; } b.disabled = true; try { await A.dropReview(p.sku); toast("Your review is deleted"); again(); } catch (x) { b.disabled = false; toast(say(x)); } };
+    if (toReviews) { toReviews = false; setTimeout(() => $("#reviews")?.scrollIntoView(), 550); }
+  }, "#rv");
 
   document.addEventListener("click", async e => {
     const t = e.target.closest("[data-peek],[data-signout],[data-resend]"); if (!t) return;
@@ -123,7 +137,7 @@ ${mine ? `<h2 class="sub">Delivery to</h2><p>${[o.full_name, o.street, `${o.zip}
 
   const open = { "sign-in": signIn, register, forgot, "new-password": newPassword, "link-expired": expired, track }, mine = { account, orders, "my-details": details };
   return {
-    say, SAY, ask: n => { next = n; },
+    say, SAY, reviews, ask: n => { next = n; },
     // Returns true when it has drawn the page.
     route(h) {
       const o = h.match(/^order-(DD-[2-9A-Z]{5}-[2-9A-Z]{5})$/)?.[1];

@@ -195,3 +195,17 @@ dialog[open]::backdrop{animation:fade .25s}dialog[data-going]::backdrop{opacity:
 ::view-transition-old(root){animation-duration:.16s}::view-transition-new(root){animation-duration:.26s}::view-transition-old(photo),::view-transition-new(photo){height:100%;object-fit:cover}
 @media(prefers-reduced-motion:reduce){::backdrop,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
 .bust{overflow:hidden}
+
+/* opening screen */
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(.92)}}@keyframes away{to{visibility:hidden}}@keyframes drape{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.load{position:fixed;inset:0;z-index:90;background:var(--navy);display:grid;place-content:center;justify-items:center;gap:20px;transition:transform .6s cubic-bezier(.65,0,.15,1);animation:away 0s 6s forwards}
+.load svg{animation:drape .6s cubic-bezier(.65,0,.15,1) both}.load i{width:84px;height:3px;border-radius:2px;background:var(--brass);transform-origin:left;animation:fill 1.6s cubic-bezier(.1,.7,.3,1) both}
+.load.gone{transform:translateY(-100%);pointer-events:none}.first:has(.load:not(.gone)) .say>*{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.load{display:none}}
+/* reviews */
+.stars{color:transparent;background:linear-gradient(90deg,#d99a1c calc(var(--r)*20%),#cdd2df 0);-webkit-background-clip:text;background-clip:text;letter-spacing:1px;white-space:nowrap}
+.rate{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;color:var(--soft)}.rate:empty{display:none}.rate b{color:var(--ink)}.info .rate{font-size:16px;margin-top:-8px}
+#reviews{scroll-margin-top:120px}#rv{display:grid;gap:14px;max-width:720px;margin-top:14px}.score{font-size:18px}.score .stars{font-size:22px}
+.rvs{display:grid}.rv{display:grid;gap:6px;padding:18px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}#rf{display:grid;gap:14px;border-top:2px solid var(--navy);padding-top:20px}#rf .btn{justify-self:start}
+textarea{font:inherit;font-weight:400;color:inherit;width:100%;padding:12px 14px;border:1.500px solid #6f7893;border-radius:8px;resize:vertical}
+.pick{border:0;padding:0;margin:0;display:flex;flex-direction:row-reverse;justify-content:flex-end}.pick legend{font-weight:600;padding:0}.pick label{font-size:34px;line-height:1;width:44px;height:44px;display:grid;place-items:center;color:#8d95ab;cursor:pointer;border-radius:8px}.pick input:checked~label,.pick label:hover,.pick label:hover~label{color:#d99a1c}.pick input:focus-visible+label{outline:3px solid var(--navy)}

@@ -16,6 +16,10 @@ You need a free account at https://supabase.com. It takes about 20 minutes.
 
 Open Table Editor, `orders`. Change `status` to `confirmed`, `packed`, `shipped`, `delivered` or `cancelled`; the customer sees the new step and its date. Fill in `carrier`, `tracking_number` and `tracking_url` (must start with https) when you ship. Withdrawals customers send arrive in the same database.
 
+## Reviews
+
+Customers can review an item once its order is `delivered`. Everything shows straight away, good or bad. To take down abuse, set `hidden` to true in Table Editor, `reviews`. "Ordered" figures count different customers with a confirmed order. Never type in reviews or figures yourself: fake reviews are banned in the EU.
+
 ## Changing prices or products
 
 Edit `js/products.js`, run `node tools/products-sql.mjs`, then run the new `supabase/products.sql` in the SQL Editor. The database's price is the one that counts.

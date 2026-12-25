@@ -16,9 +16,15 @@ const small = matchMedia("(max-width:1023px)"), bagD = $("#bag"), sheet = $("#sh
 const picture = (p, alt = "", sizes = "(max-width:700px) 46vw, 290px", now) => { const f = p.photos[0], s = f.replace(/\.webp$/, "-s.webp"); return `<img src="${s}" srcset="${s} 480w, ${f} 1000w" sizes="${sizes}" alt="${esc(alt)}" width="600" height="600" decoding="async" ${now ? `fetchpriority="high"` : `loading="lazy"`}>`; };
 const X = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>`;
 const heart = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S3.500 15 3.500 8.800A4.600 4.600 0 0 1 12 6.300a4.600 4.600 0 0 1 8.500 2.500C20.500 15 12 20 12 20z"/></svg>`;
+let stats = {};
+const stars = r => `<span class="stars" role="img" aria-label="${r.toFixed(1)} out of 5 stars" style="--r:${r}">★★★★★</span>`;
+// Real figures only: a product without reviews or confirmed orders shows nothing.
+const rate = (sku, full) => { const s = stats[sku]; if (!s) return ""; const o = +s.ordered; return [s.n ? `${stars(+s.avg)} <b>${(+s.avg).toFixed(1)}</b> (${s.n})` : "", o ? (full ? `Ordered by ${o} customer${o === 1 ? "" : "s"}` : `${o} ordered`) : ""].filter(Boolean).map(x => `<span>${x}</span>`).join(""); };
+const drawRates = () => $$("[data-rate]").forEach(e => { e.innerHTML = rate(e.dataset.rate, "full" in e.dataset); });
+const loadStats = async () => { try { stats = await Accounts.stats() || {}; drawRates(); } catch {} };
 const card = p => `<article class="card"><a class="pic" href="#item-${p.slug}" tabindex="-1" aria-hidden="true">${picture(p)}</a>
 <button class="heart" data-save="${p.sku}" aria-pressed="${saved.includes(p.sku)}" aria-label="Save ${esc(p.name)}">${heart}</button>
-<h3><a href="#item-${p.slug}">${esc(p.name)}</a></h3><p>${esc(p.facts[0][1])}</p>
+<h3><a href="#item-${p.slug}">${esc(p.name)}</a></h3><p>${esc(p.facts[0][1])}</p><p class="rate" data-rate="${p.sku}">${rate(p.sku)}</p>
 <div class="row"><span class="price">${priceText(p.price)}</span><button class="add" data-add="${p.sku}" ${p.price == null ? "disabled" : ""} aria-label="${p.sizes ? "Choose a size for" : "Add"} ${esc(p.name)}${p.sizes ? "" : " to bag"}">+</button></div></article>`;
 const sizeBtns = (p, attr, on) => `<div class="opts" style="--n:${({ 5: 5, 6: 3 })[p.sizes.length] || 4}" role="group" aria-label="Size">${p.sizes.map(o => `<button type="button" ${attr}="${o}" aria-pressed="${o === on}">${o}</button>`).join("")}</div>`;
 let undo;
@@ -132,15 +138,17 @@ function item(slug) {
   const more = PRODUCTS.filter(x => x.codes.some(y => p.codes.includes(y))).filter(x => !used.has(x.cat) && used.add(x.cat)).slice(0, 4), like = inCat(p.cat).filter(x => x !== p).slice(0, 8);
   const buy = `<button class="btn br" data-buy ${p.price == null ? "disabled" : ""}>Add to bag</button>`;
   view.innerHTML = `<section class="sec one"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="#shop">Shop</a> <span>/</span> <a href="#shop-${c.id}">${c.name}</a></nav><div class="prod"><button class="shot" data-zoom aria-label="Tap to enlarge the photo of ${esc(p.name)}">${picture(p, p.name, "(max-width:700px) 100vw, 680px", true)}<span>Tap to enlarge</span></button>
-<div class="info"><h1>${esc(p.name)}</h1><p class="price">${priceText(p.price)}</p><p>${esc(p.line)}</p>
+<div class="info"><h1>${esc(p.name)}</h1><p class="rate" data-rate="${p.sku}" data-full>${rate(p.sku, true)}</p><p class="price">${priceText(p.price)}</p><p>${esc(p.line)}</p>
 ${p.sizes ? `<div id="sizes"><p class="lab"><b>Size</b> <span class="small">${["shoes", "suits"].includes(p.cat) ? "EU sizes" : ""}</span></p>${sizeBtns(p, "data-opt", sel.opt)}<p class="err" id="sizeErr" role="alert" hidden>Choose a size first</p></div>` : ""}
 <div class="buy" id="buyRow"><div class="qty"><button data-q="-1" aria-label="One fewer">−</button><span id="qn" aria-live="polite">${sel.qty}</span><button data-q="1" aria-label="One more">+</button></div>${buy}</div>
 <button class="btn alt savebtn" data-save="${p.sku}" aria-pressed="${saved.includes(p.sku)}">${heart}<span>Save for later</span></button>
 <ul class="promise"><li>Standard delivery ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}</li><li>14 days to change your mind</li></ul>
 <h2 class="sub">Details</h2><dl>${p.facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}<dt>Item number</dt><dd>${p.sku}</dd><dt>Manufacturer</dt><dd>${esc(p.maker || "To be added before launch")}</dd><dt>EU contact</dt><dd>${esc(p.responsible || "To be added before launch")}</dd></dl>
 <div><h2 class="sub">Right for</h2><div class="chips">${p.codes.map(x => `<a href="#for-${x}">${CODES.find(y => y.id === x).name}</a>`).join("")}</div></div></div></div></div></section>
+<section class="sec" id="reviews"><div class="wrap"><h2>Reviews</h2><div id="rv"><p class="small" role="status">Loading…</p></div></div></section>
 <section class="sec mist"><div class="wrap"><div class="head"><h2>Complete the look</h2></div><div class="grid">${more.map(card).join("")}</div></div></section>${like.length ? rail(`More ${c.name.toLowerCase()}`, `#shop-${c.id}`, "See all", like) : ""}${recent(p.sku)}
 <div class="stick" id="stick"><div><b>${esc(p.name)}</b><span>${priceText(p.price)}</span></div>${buy}</div>`;
+  pages.reviews(p); loadStats();
   seen = [p.sku, ...seen.filter(x => x !== p.sku)].slice(0, 9); keep("tdd-seen", seen);
   item.io?.disconnect(); const st = $("#stick"); st.inert = true;
   item.io = new IntersectionObserver(([e]) => { const on = !e.isIntersecting; st.classList.toggle("on", on); st.inert = !on; }); item.io.observe($("#buyRow"));
@@ -199,14 +207,14 @@ function withdraw() {
 const TEXT = {
   delivery: ["Delivery & returns", `<p>Sample terms, to be replaced with your own.</p><h2>Delivery</h2><p>Standard ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}. Express ${eur(SAMPLE_DELIVERY.express)}.</p><h2>Returns</h2><p>Customers in the EU can withdraw within 14 days of delivery. <a href="#withdraw">Start a withdrawal</a>.</p>`],
   imprint: ["Imprint", "<p>To be completed before launch: business name, legal form, address, email, phone, company register and VAT number, and trade authority.</p>"],
-  privacy: ["Privacy", `<p>To be completed before launch, together with the payment, email and hosting providers you choose.</p><h2>In this preview</h2><p>${Accounts.live ? "Your bag and recently viewed items stay in your own browser. If you register or order, your name, email, phone number, profile photo, address, saved items and orders are stored in the shop’s database. You can delete your account under My details." : "Everything stays in your own browser: your bag, saved items, preview account and trial orders. Passwords are not saved."}</p>`],
+  privacy: ["Privacy", `<p>To be completed before launch, together with the payment, email and hosting providers you choose.</p><h2>In this preview</h2><p>${Accounts.live ? "Your bag and recently viewed items stay in your own browser. If you register or order, your name, email, phone number, profile photo, address, saved items, orders and reviews are stored in the shop’s database. You can delete your account under My details." : "Everything stays in your own browser: your bag, saved items, preview account and trial orders. Passwords are not saved."}</p>`],
   terms: ["Terms", "<p>To be completed before launch. Have them checked by a lawyer or your chamber of commerce.</p>"]
 };
 /* accounts: pages live in account-pages.js */
 const go = (h, replace) => { forward = true; if (location.hash === "#" + h) route(); else if (replace) location.replace("#" + h); else location.hash = h; };
 function drawUser() { const u = Accounts.user, a = $("#userA"); a.href = u ? "#account" : "#sign-in"; a.setAttribute("aria-label", u ? "Your account" : "Sign in"); a.classList.toggle("on", !!u); const ph = u && Accounts.profile?.photo; a.classList.toggle("pic", !!ph); $("svg", a).style.display = ph ? "none" : ""; $("img", a)?.remove(); if (ph) a.insertAdjacentHTML("beforeend", `<img src="${esc(ph)}" alt="" width="32" height="32">`); $$(".out").forEach(b => b.hidden = !u); $$("[data-user]").forEach(e => { e.textContent = u ? "Your account" : "Sign in or register"; e.setAttribute("href", u ? "#account" : "#sign-in"); }); }
 const S = {
-  $, $$, esc, eur, view, picture, bySku, toast, add, openBag, go, get form() { return form; }, focusTitle: () => focusTitle(), withdrawFor: null, trackFor: null, drawUser: () => drawUser(),
+  $, $$, esc, eur, view, picture, bySku, toast, add, openBag, go, get form() { return form; }, focusTitle: () => focusTitle(), withdrawFor: null, trackFor: null, drawUser: () => drawUser(), stars, loadStats,
   signedIn() { saved = [...new Set([...saved, ...(Accounts.profile?.saved || [])])].filter(bySku); drawUser(); sync(); },
   signedOut() { saved = []; seen = []; keep("tdd-seen", seen); form = {}; drawUser(); sync(); }
 };
@@ -288,7 +296,7 @@ addEventListener("hashchange", () => Motion.page(route));
 const pages = accountPages(S);
 Accounts.changed = () => { if (Accounts.user) S.signedIn(); else S.signedOut(); if (now) route(); };
 const start = async s => { if (s?.form) form = s.form; if (s?.tryOn && bySku(s.tryOn)) tryOn = s.tryOn; drawHero(); let land = null; try { land = await Accounts.init(); } catch {} if (Accounts.user) S.signedIn(); else { drawUser(); sync(); }
-  if (land === "welcome") { go("account", true); toast("Your email is confirmed. Welcome."); } else if (land) go(land, true); if (now === null) route(); };
+  if (land === "welcome") { go("account", true); toast("Your email is confirmed. Welcome."); } else if (land) go(land, true); if (now === null) route(); loadStats(); Motion.done(); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ form, tryOn }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
 }

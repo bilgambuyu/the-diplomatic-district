@@ -10,7 +10,7 @@ const Accounts = (() => {
     let db;
     const code = e => {
       const m = `${e?.code || ""} ${e?.message || ""}`;
-      for (const [r, c] of [[/invalid.*(credential|login)/i, "credentials"], [/not.?confirmed/i, "unconfirmed"], [/rate|too many|429/i, "slow"], [/weak|at least|password should/i, "weak"], [/same.?password|different from the old/i, "same"], [/too_late/, "too_late"], [/not_found/, "not_found"], [/unavailable/, "unavailable"], [/sign_in|jwt|session/i, "sign_in"]]) if (r.test(m)) return fail(c);
+      for (const [r, c] of [[/invalid.*(credential|login)/i, "credentials"], [/not.?confirmed/i, "unconfirmed"], [/rate|too many|429/i, "slow"], [/weak|at least|password should/i, "weak"], [/same.?password|different from the old/i, "same"], [/too_late/, "too_late"], [/not_found/, "not_found"], [/not_bought/, "not_bought"], [/unavailable/, "unavailable"], [/sign_in|jwt|session/i, "sign_in"]]) if (r.test(m)) return fail(c);
       return fail("failed");
     };
     const rpc = async (name, args) => { const { data, error } = await db.rpc(name, args); if (error) throw code(error); return data; };
@@ -45,6 +45,10 @@ const Accounts = (() => {
       cancel: number => rpc("cancel_order", { p_number: number }),
       async track(number, email) { const o = await rpc("track_order", { p_number: number, p_email: email }); if (!o) throw fail("not_found"); return o; },
       withdraw: (number, email) => rpc("request_withdrawal", { p_number: number, p_email: email }),
+      stats: () => rpc("product_stats"),
+      reviews: sku => rpc("product_reviews", { p_sku: sku }),
+      saveReview: (sku, rating, body) => rpc("save_review", { p_sku: sku, p_rating: rating, p_body: body }),
+      dropReview: sku => rpc("delete_review", { p_sku: sku }),
       async remove() { await rpc("delete_my_account"); await db.auth.signOut({ scope: "local" }).catch(() => {}); await enter(null); }
     });
     return api;
@@ -59,6 +63,7 @@ const Accounts = (() => {
   const enter = email => { const d = read(); d.who = email; if (email) d.orders.forEach(o => { if (!o.owner && o.email === email) o.owner = email; }); write(d); api.user = email ? { id: email, email } : null; api.profile = email ? d.people[email] : null; };
   const change = (number, fn) => { const d = read(), o = d.orders.find(x => x.number === number); if (!o) throw fail("not_found"); fn(o); write(d); return o; };
   const step = (o, s) => { o.status = s; o.events.push({ status: s, at: new Date().toISOString() }); if (s === "delivered") o.delivered_at = new Date().toISOString(); };
+  const canReview = (d, sku) => !!api.user && d.orders.some(o => o.owner === api.user.id && o.status === "delivered" && o.items.some(i => i.sku === sku));
   return Object.assign(api, {
     async init() { const d = read(); if (d.who && d.people[d.who]) enter(d.who); return null; },
     async signUp({ email, full_name }) { email = mail(email); const d = read(); if (d.people[email]) throw fail("exists"); d.people[email] = { full_name, phone: "", photo: "", street: "", zip: "", city: "", country: "Austria", saved: [] }; write(d); enter(email); return { confirm: false }; },
@@ -80,7 +85,21 @@ const Accounts = (() => {
     async cancel(n) { change(n, o => { if (o.status !== "received") throw fail("too_late"); step(o, "cancelled"); }); },
     async track(n, email) { const o = read().orders.find(x => x.number === n.trim().toUpperCase() && x.email === mail(email)); if (!o) throw fail("not_found"); return o; },
     async withdraw(n, email) { await api.track(n, email); return change(n.trim().toUpperCase(), o => { if (o.status === "cancelled") throw fail("not_found"); o.withdrawn_at ||= new Date().toISOString(); }).withdrawn_at; },
-    async remove() { const d = read(); delete d.people[api.user.id]; d.orders.forEach(o => { if (o.owner === api.user.id) o.owner = null; }); write(d); enter(null); },
+    // Counts only what was really ordered and written in this browser.
+    async stats() {
+      const d = read(), r = {}, at = s => r[s] ||= { n: 0, avg: 0, ordered: 0 }, who = {};
+      d.orders.forEach(o => { if (!o.withdrawn_at && FLOW.indexOf(o.status) > 0) o.items.forEach(i => (who[i.sku] ||= new Set()).add(o.email)); });
+      for (const s in who) at(s).ordered = who[s].size;
+      for (const v of d.reviews || []) { const x = at(v.sku); x.avg = (x.avg * x.n + v.rating) / ++x.n; }
+      return r;
+    },
+    async reviews(sku) {
+      const d = read(), me = api.user?.id, name = e => { const w = (d.people[e]?.full_name || "Customer").trim().split(/\s+/); return w[0] + (w[1] ? ` ${[...w.at(-1)][0]}.` : ""); };
+      return { can: canReview(d, sku), list: (d.reviews || []).filter(v => v.sku === sku).map(v => ({ ...v, name: name(v.who), mine: v.who === me })).reverse() };
+    },
+    async saveReview(sku, rating, body) { const d = read(), me = api.user?.id; if (!canReview(d, sku)) throw fail("not_bought"); d.reviews = (d.reviews || []).filter(v => v.sku !== sku || v.who !== me); d.reviews.push({ sku, who: me, rating, body, at: new Date().toISOString() }); write(d); },
+    async dropReview(sku) { const d = read(); d.reviews = (d.reviews || []).filter(v => v.sku !== sku || v.who !== api.user?.id); write(d); },
+    async remove() { const d = read(); d.reviews = (d.reviews || []).filter(v => v.who !== api.user.id); delete d.people[api.user.id]; d.orders.forEach(o => { if (o.owner === api.user.id) o.owner = null; }); write(d); enter(null); },
     async next(n) { change(n, o => { const i = FLOW.indexOf(o.status); if (i > -1 && i < 4) step(o, FLOW[i + 1]); if (o.status === "shipped") { o.carrier = "Sample carrier"; o.tracking_number = "SAMPLE-1234"; } }); }
   });
 })();

@@ -78,13 +78,28 @@ create table public.order_events (
 );
 create index order_events_order on public.order_events (order_id);
 
+-- Only customers who received an item can review it. Set hidden to true to take down abuse, not criticism.
+create table public.reviews (
+  id bigint generated always as identity primary key,
+  sku text not null references public.products (sku),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  rating int not null check (rating between 1 and 5),
+  body text not null default '' check (length(body) <= 1000),
+  hidden boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (user_id, sku)
+);
+create index reviews_sku on public.reviews (sku, created_at desc);
+create index order_items_sku on public.order_items (sku);
+
+alter table public.reviews enable row level security;
 alter table public.products enable row level security;
 alter table public.shop_settings enable row level security;
 alter table public.profiles enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.order_events enable row level security;
-revoke all on public.products, public.shop_settings, public.profiles, public.orders, public.order_items, public.order_events from anon, authenticated;
+revoke all on public.products, public.shop_settings, public.profiles, public.orders, public.order_items, public.order_events, public.reviews from anon, authenticated;
 
 -- Every status change is dated, so the tracking page always has a history.
 create function public.log_order_status() returns trigger language plpgsql security definer set search_path = '' as $$
@@ -220,6 +235,41 @@ begin
   delete from auth.users where id = auth.uid();
 end $$;
 
+create function public.can_review(p_sku text) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.orders o join public.order_items i on i.order_id = o.id where o.user_id = auth.uid() and i.sku = p_sku and o.status = 'delivered')
+$$;
+
+-- Ratings, and how many different customers have an order the shop has confirmed. Cancelled and withdrawn orders do not count.
+create function public.product_stats() returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(s.sku, jsonb_build_object('n', s.n, 'avg', s.avg, 'ordered', s.ordered)), '{}') from (
+    select p.sku, coalesce(r.n, 0) n, coalesce(r.avg, 0) avg, coalesce(b.ordered, 0) ordered from public.products p
+    left join (select sku, count(*) n, round(avg(rating), 1) avg from public.reviews where not hidden group by sku) r on r.sku = p.sku
+    left join (select i.sku, count(distinct o.email) ordered from public.order_items i join public.orders o on o.id = i.order_id
+      where o.status in ('confirmed', 'packed', 'shipped', 'delivered') and o.withdrawn_at is null group by i.sku) b on b.sku = p.sku
+    where r.n > 0 or b.ordered > 0) s
+$$;
+
+create function public.product_reviews(p_sku text) returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'can', public.can_review(p_sku),
+    'list', coalesce((select jsonb_agg(x.r) from (
+      select jsonb_build_object('rating', r.rating, 'body', r.body, 'at', r.created_at, 'mine', r.user_id is not distinct from auth.uid(),
+        'name', coalesce(nullif(split_part(trim(p.full_name), ' ', 1), ''), 'Customer') || case when trim(p.full_name) like '% %' then ' ' || left(regexp_replace(trim(p.full_name), '^.* ', ''), 1) || '.' else '' end) r
+      from public.reviews r left join public.profiles p on p.id = r.user_id where r.sku = p_sku and not r.hidden order by r.created_at desc limit 100) x), '[]'))
+$$;
+
+create function public.save_review(p_sku text, p_rating int, p_body text) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'sign_in'; end if;
+  if not public.can_review(p_sku) then raise exception 'not_bought'; end if;
+  insert into public.reviews (sku, user_id, rating, body) values (p_sku, auth.uid(), p_rating, left(trim(coalesce(p_body, '')), 1000))
+  on conflict (user_id, sku) do update set rating = excluded.rating, body = excluded.body, created_at = now();
+end $$;
+
+create function public.delete_review(p_sku text) returns void language sql security definer set search_path = '' as $$
+  delete from public.reviews where sku = p_sku and user_id = auth.uid()
+$$;
+
 revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function public.track_order(text, text), public.request_withdrawal(text, text) to anon, authenticated;
-grant execute on function public.place_order(uuid, jsonb, jsonb, text), public.my_profile(), public.save_profile(jsonb), public.save_saved(text[]), public.my_orders(), public.cancel_order(text), public.claim_orders(), public.delete_my_account() to authenticated;
+grant execute on function public.track_order(text, text), public.request_withdrawal(text, text), public.product_stats(), public.product_reviews(text) to anon, authenticated;
+grant execute on function public.place_order(uuid, jsonb, jsonb, text), public.my_profile(), public.save_profile(jsonb), public.save_saved(text[]), public.my_orders(), public.cancel_order(text), public.claim_orders(), public.delete_my_account(), public.save_review(text, int, text), public.delete_review(text) to authenticated;

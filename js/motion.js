@@ -11,17 +11,21 @@ const Motion = (() => {
   let watch, turn = 0, tapped = null;
   const slug = () => (decodeURIComponent(location.hash).match(/^#item-(.+)$/) || [])[1] || null;
   let shown = slug();
-  setTimeout(() => document.documentElement.classList.remove("first"), 1600);
+  // The opening screen stays only until the first photo is ready, at least 0.7 and at most 4 seconds.
+  let lift; const lifted = new Promise(r => lift = r);
+  const done = () => { const l = document.querySelector("#load"); if (l && !l.classList.contains("gone")) { l.classList.add("gone"); setTimeout(() => l.remove(), 700); } lift(); setTimeout(() => document.documentElement.classList.remove("first"), 1800); };
+  setTimeout(done, 4000);
   document.addEventListener("click", e => { tapped = e.target.closest?.(".card"); }, true);
 
   return {
     pop, rise,
+    done() { const img = !document.querySelector(".hero")?.hidden && document.querySelector("#bust img"); if (off()) return done(); Promise.all([img && ready(img), new Promise(r => setTimeout(r, Math.max(0, 700 - performance.now())))]).then(done); },
     // The chosen tie unrolls over the last one, from the knot down.
     hero(box, html) {
       const old = box.firstElementChild, mine = ++turn; if (off()) { box.innerHTML = html; return; }
       const t = document.createElement("template"); t.innerHTML = html; const fresh = t.content.firstElementChild, img = one("img", fresh);
       fresh.style.clipPath = "inset(0 0 100% 0)"; if (old) { old.inert = true; old.setAttribute("aria-hidden", "true"); } box.append(fresh);
-      ready(img).then(() => {
+      Promise.all([ready(img), old || lifted]).then(() => {
         fresh.style.clipPath = ""; if (mine !== turn) return;
         const a = fresh.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: old ? 620 : 820, easing: DROP });
         img.animate([{ transform: "translateY(-7%) scale(1.09)" }, { transform: "none" }], { duration: old ? 900 : 1150, easing: OUT });
