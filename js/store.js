@@ -20,7 +20,7 @@ const card = p => `<article class="card"><a class="pic" href="#item-${p.slug}" t
 <button class="heart" data-save="${p.sku}" aria-pressed="${saved.includes(p.sku)}" aria-label="Save ${esc(p.name)}">${heart}</button>
 <h3><a href="#item-${p.slug}">${esc(p.name)}</a></h3><p>${esc(p.facts[0][1])}</p>
 <div class="row"><span class="price">${priceText(p.price)}</span><button class="add" data-add="${p.sku}" ${p.price == null ? "disabled" : ""} aria-label="${p.sizes ? "Choose a size for" : "Add"} ${esc(p.name)}${p.sizes ? "" : " to bag"}">+</button></div></article>`;
-const sizeBtns = (p, attr, on) => `<div class="opts" style="--n:${p.sizes.length === 5 ? 5 : 4}" role="group" aria-label="Size">${p.sizes.map(o => `<button type="button" ${attr}="${o}" aria-pressed="${o === on}">${o}</button>`).join("")}</div>`;
+const sizeBtns = (p, attr, on) => `<div class="opts" style="--n:${({ 5: 5, 6: 3 })[p.sizes.length] || 4}" role="group" aria-label="Size">${p.sizes.map(o => `<button type="button" ${attr}="${o}" aria-pressed="${o === on}">${o}</button>`).join("")}</div>`;
 let undo;
 function toast(t, label, fn) {
   const e = $("#toast"); undo = fn; e.innerHTML = `<span>${esc(t)}</span>${label ? `<button data-undo>${label}</button>` : ""}`; e.classList.add("on");
@@ -37,7 +37,7 @@ function add(sku, n = 1, opt = "", quiet) {
   sync(); if (!quiet) toast("Added to your bag", "View bag", openBag);
 }
 function askSize(p) {
-  sheet.className = "sheet"; sheet.innerHTML = `<header><h2>Choose your size</h2><button class="ico" data-shut aria-label="Close">${X}</button></header><div class="line"><div class="pic">${picture(p, "", "84px")}</div><div><h3>${esc(p.name)}</h3><p>${priceText(p.price)}</p></div></div>${sizeBtns(p, "data-size")}<p class="small">${p.cat === "shoes" ? "EU sizes." : ""} Sizes are samples until stock is confirmed.</p>`;
+  sheet.className = "sheet"; sheet.innerHTML = `<header><h2>Choose your size</h2><button class="ico" data-shut aria-label="Close">${X}</button></header><div class="line"><div class="pic">${picture(p, "", "84px")}</div><div><h3>${esc(p.name)}</h3><p>${priceText(p.price)}</p></div></div>${sizeBtns(p, "data-size")}<p class="small">${["shoes", "suits"].includes(p.cat) ? "EU sizes." : ""} Sizes are samples until stock is confirmed.</p>`;
   sheet.dataset.sku = p.sku; sheet.showModal();
 }
 function zoom(p) { sheet.className = "zoom"; sheet.innerHTML = `<button class="ico" data-shut aria-label="Close photo">${X}</button><div class="pan" tabindex="0"><img src="${p.photos[0]}" alt="${esc(p.name)}"></div>`; sheet.showModal(); $(".pan", sheet).onclick = e => { const d = e.currentTarget, r = d.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (d.classList.toggle("big")) d.scrollTo((d.scrollWidth - d.clientWidth) * x, (d.scrollHeight - d.clientHeight) * y); }; }
@@ -49,6 +49,7 @@ function sync() {
   $("#bagBtn").setAttribute("aria-label", `Open bag, ${n} item${n === 1 ? "" : "s"}`); $("#savedA").setAttribute("aria-label", `Saved items, ${saved.length}`);
   $$("[data-save]").forEach(e => e.setAttribute("aria-pressed", saved.includes(e.dataset.save)));
   if (bagD.open) drawBag();
+  if (Accounts.user && String(Accounts.profile?.saved || "") !== String(saved)) Accounts.saveSaved([...saved]).catch(() => {});
 }
 const totals = m => `<p><span>Items</span><span>${eur(subtotal())}</span></p><p><span>Delivery</span><span>${ship(m) ? eur(ship(m)) : "Free"}</span></p><p class="tot"><span>Total</span><span>${eur(subtotal() + ship(m))}</span></p>`;
 function drawBag() {
@@ -78,11 +79,11 @@ function inviteHtml() {
 const rail = (title, href, link, list, cls = "") => `<section class="sec ${cls}"><div class="wrap"><div class="head"><h2>${title}</h2>${href ? `<a href="${href}">${link}</a>` : ""}</div><div class="rail" tabindex="0" role="group" aria-label="${title}">${list.map(card).join("")}</div></div></section>`;
 const recent = not => { const r = seen.filter(s => s !== not).map(bySku).slice(0, 8); return r.length > 1 ? rail("Recently viewed", "", "", r) : ""; };
 function home() {
-  const pick = ["TDD-630", "TDD-605", "TDD-603", "TDD-301", "TDD-628", "TDD-609", "TDD-616", "TDD-612"].map(bySku).filter(Boolean);
+  const pick = ["TDD-735", "TDD-630", "TDD-605", "TDD-603", "TDD-713", "TDD-301", "TDD-609", "TDD-616"].map(bySku).filter(Boolean);
   view.innerHTML = `<section class="sec"><div class="wrap"><div class="head"><h2>Shop by category</h2><a href="#shop">Shop all</a></div><div class="tiles">${CATEGORIES.filter(c => inCat(c.id).length).map(c => `<a class="tile" href="#shop-${c.id}"><span class="pic">${picture(inCat(c.id)[0], "", "(max-width:700px) 23vw, 290px")}</span><b>${c.name}</b><small>${c.note}</small></a>`).join("")}</div></div></section>
 <section class="sec tight"><div class="wrap"><div class="head"><h2>A good place to start</h2></div><div class="grid">${pick.map(card).join("")}</div></div></section>
 <section class="sec invite" id="invite">${inviteHtml()}</section>
-${rail("Shoes for long receptions", "#shop-shoes", "All shoes", inCat("shoes").slice(0, 8))}${rail("On the wrist", "#shop-watches", "All watches", inCat("watches"), "night")}${recent()}
+${rail("Suits for every card", "#shop-suits", "All suits", ["TDD-720", "TDD-725", "TDD-714", "TDD-721", "TDD-701", "TDD-738", "TDD-710", "TDD-733"].map(bySku).filter(Boolean))}${rail("Shoes for long receptions", "#shop-shoes", "All shoes", inCat("shoes").slice(0, 8))}${rail("On the wrist", "#shop-watches", "All watches", inCat("watches"), "night")}${recent()}
 <section class="facts"><div class="wrap"><div><h3>Delivery</h3><p>Standard ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}.</p></div><div><h3>14 days to change your mind</h3><p>Withdraw online in two steps, without giving a reason.</p></div><div><h3>Not sure what to wear?</h3><p><a href="#dress-codes">Read the dress codes</a> in plain words.</p></div></div></section>`;
 }
 
@@ -98,7 +99,7 @@ function shop(cat, codeId) {
   const codes = CODES.map(x => [x.id, x.name, base.filter(p => p.codes.includes(x.id)).length]).filter(x => x[2]), cats = CATEGORIES.map(x => [x.id, x.name, base.filter(p => p.cat === x.id).length]).filter(x => x[2]);
   view.innerHTML = `<section class="sec list"><div class="wrap"><h1>${c ? c.name : d ? d.name : filt.q ? `Results for “${esc(filt.q)}”` : "Everything in the shop"}</h1>${d ? `<p class="lead">${d.means}</p>` : ""}
 <nav class="jump" aria-label="Categories"><a href="#shop" ${!c && !d && !filt.q ? `aria-current="page"` : ""}>All</a>${CATEGORIES.map(x => `<a href="#shop-${x.id}" ${x.id === cat ? `aria-current="page"` : ""}>${x.name}</a>`).join("")}</nav>
-<div class="shop"><div id="side"><form class="filters" id="filters"><header><h2>Filters</h2><button type="button" class="ico" data-shut aria-label="Close filters">${X}</button></header><div class="scrolls">${c ? "" : box("cat", "Category", cats)}${box("colour", "Colour", cols)}${d ? "" : box("code", "Dress code", codes)}<fieldset><legend>Price</legend>${[[0, "Any price"], [30, "Up to €30"], [60, "Up to €60"], [100, "Up to €100"]].map(([v, t]) => `<label for="max-${v}"><input type="radio" name="max" value="${v}" id="max-${v}" ${filt.max === v ? "checked" : ""}>${t}</label>`).join("")}</fieldset></div><footer><button type="button" class="btn" data-shut id="showN"></button></footer></form></div>
+<div class="shop"><div id="side"><form class="filters" id="filters"><header><h2>Filters</h2><button type="button" class="ico" data-shut aria-label="Close filters">${X}</button></header><div class="scrolls">${c ? "" : box("cat", "Category", cats)}${box("colour", "Colour", cols)}${d ? "" : box("code", "Dress code", codes)}<fieldset><legend>Price</legend>${[[0, "Any price"], [30, "Up to €30"], [60, "Up to €60"], [100, "Up to €100"], [150, "Up to €150"]].map(([v, t]) => `<label for="max-${v}"><input type="radio" name="max" value="${v}" id="max-${v}" ${filt.max === v ? "checked" : ""}>${t}</label>`).join("")}</fieldset></div><footer><button type="button" class="btn" data-shut id="showN"></button></footer></form></div>
 <div><div class="tools"><span id="count" role="status"></span><button class="btn alt" id="filterBtn">Filters</button><label for="sort"><span class="sr">Sort by</span><select id="sort"><option value="new">Our order</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option></select></label></div><div id="active" class="active"></div><h2 class="sr">Products</h2><div id="results"></div></div></div></div></section>`;
   $("#sort").value = filt.sort;
   const run = () => {
@@ -125,7 +126,7 @@ function item(slug) {
   const buy = `<button class="btn br" data-buy ${p.price == null ? "disabled" : ""}>Add to bag</button>`;
   view.innerHTML = `<section class="sec one"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="#shop">Shop</a> <span>/</span> <a href="#shop-${c.id}">${c.name}</a></nav><div class="prod"><button class="shot" data-zoom aria-label="Tap to enlarge the photo of ${esc(p.name)}">${picture(p, p.name, "(max-width:700px) 100vw, 680px", true)}<span>Tap to enlarge</span></button>
 <div class="info"><h1>${esc(p.name)}</h1><p class="price">${priceText(p.price)}</p><p>${esc(p.line)}</p>
-${p.sizes ? `<div id="sizes"><p class="lab"><b>Size</b> <span class="small">${p.cat === "shoes" ? "EU sizes" : ""}</span></p>${sizeBtns(p, "data-opt", sel.opt)}<p class="err" id="sizeErr" role="alert" hidden>Choose a size first</p></div>` : ""}
+${p.sizes ? `<div id="sizes"><p class="lab"><b>Size</b> <span class="small">${["shoes", "suits"].includes(p.cat) ? "EU sizes" : ""}</span></p>${sizeBtns(p, "data-opt", sel.opt)}<p class="err" id="sizeErr" role="alert" hidden>Choose a size first</p></div>` : ""}
 <div class="buy" id="buyRow"><div class="qty"><button data-q="-1" aria-label="One fewer">−</button><span id="qn" aria-live="polite">${sel.qty}</span><button data-q="1" aria-label="One more">+</button></div>${buy}</div>
 <button class="btn alt savebtn" data-save="${p.sku}" aria-pressed="${saved.includes(p.sku)}">${heart}<span>Save for later</span></button>
 <ul class="promise"><li>Standard delivery ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}</li><li>14 days to change your mind</li></ul>
@@ -151,31 +152,56 @@ const FIELDS = [["email", "Email", "email"], ["name", "Full name", "name"], ["or
 const field = ([id, t, ac, optional]) => `<div class="field"><label for="f-${id}">${t}${optional ? " <small>(optional)</small>" : ""}</label><input id="f-${id}" name="${id}" ${id === "email" ? `type="email" inputmode="email" autocapitalize="none" spellcheck="false"` : `type="text"`} autocomplete="${ac}" enterkeyhint="next" value="${esc(form[id] || "")}" ${optional ? "" : `required aria-describedby="e-${id}"`}><span class="err" id="e-${id}" hidden></span></div>`;
 function checkout() {
   if (!bag.length) { view.innerHTML = `<section class="sec"><div class="wrap empty"><h1>Your bag is empty</h1><a class="btn" href="#shop">Shop all</a></div></section>`; return; }
-  const F = FIELDS.map(field), m = form.ship || "standard", open = checkout.open ?? !matchMedia("(max-width:700px)").matches;
+  const u = Accounts.user, pr = Accounts.profile || {}; if (u) for (const [k, v] of Object.entries({ email: u.email, name: pr.full_name, org: pr.organization, street: pr.street, zip: pr.zip, city: pr.city, country: pr.country })) form[k] ||= v || "";
+  form.key ||= crypto.randomUUID(); const F = FIELDS.map(field), m = form.ship || "standard", open = checkout.open ?? !matchMedia("(max-width:700px)").matches;
   view.innerHTML = `<section class="sec"><div class="wrap"><h1>Checkout</h1><div class="pay"><details class="box order" ${open ? "open" : ""}><summary><h2>Your order</h2><b id="topTot">${eur(subtotal() + ship(m))}</b></summary>${bag.map((l, i) => { const p = bySku(l.sku); return `<div class="line"><div class="pic">${picture(p, "", "64px")}</div><div><h3>${esc(p.name)}</h3><p class="small">${l.opt ? `Size ${esc(l.opt)}, ` : ""}quantity ${l.n}</p></div><div class="end"><b>${eur(l.n * p.price)}</b><button class="rm" data-rm="${i}" aria-label="Remove ${esc(p.name)}">Remove</button></div></div>`; }).join("")}<div class="sum" id="tot">${totals(m)}</div></details>
-<form id="pay" novalidate><h2 class="sub">Where should it go?</h2>${F.slice(0, 4).join("")}<div class="two">${F[4]}${F[5]}</div>${F[6]}
+<form id="pay" novalidate>${u ? "" : `<p class="box">Have an account? <a href="#sign-in" data-asks>Sign in</a> to fill this in for you, or carry on as a guest.</p>`}<h2 class="sub">Where should it go?</h2>${F.slice(0, 4).join("")}<div class="two">${F[4]}${F[5]}</div>${F[6]}${u ? `<label class="tick" for="f-keep"><input type="checkbox" id="f-keep" checked>Save this address to my account</label>` : ""}
 <fieldset><legend class="sub">Delivery</legend>${[["standard", "Standard"], ["express", "Express"]].map(([v, t]) => `<label class="radio" for="s-${v}"><input type="radio" name="ship" id="s-${v}" value="${v}" ${m === v ? "checked" : ""}>${t}<b>${ship(v) ? eur(ship(v)) : "Free"}</b></label>`).join("")}</fieldset>
-<h2 class="sub">Payment</h2><p class="box">Card, PayPal and bank payment appear here once a payment provider is connected. This preview never asks for card details.</p><button class="btn br">Place trial order</button><p class="small">Nothing is charged, sent or stored.</p></form></div></div></section>`;
+<h2 class="sub">Payment</h2><p class="box">Card, PayPal and bank payment appear here once a payment provider is connected. This preview never asks for card details.</p><p class="err box" id="payErr" role="alert" hidden></p><button class="btn br">Place trial order</button><p class="small">${Accounts.live ? "No money is taken. Your order is saved so you can track it." : "No money is taken. In this preview, the order stays in this browser."}</p></form></div></div></section>`;
   const fm = $("#pay"); $(".order").ontoggle = e => checkout.open = e.target.open;
   const check = i => { const ok = i.value.trim() && i.checkValidity(), w = i.closest(".field"), er = $(".err", w); w.classList.toggle("bad", !ok); er.hidden = ok; er.textContent = i.id === "f-email" && i.value ? "Check the email address, for example name@mission.org" : "Please fill this in"; i.setAttribute("aria-invalid", !ok); return ok; };
   fm.oninput = e => { form[e.target.name] = e.target.value; if (e.target.closest(".bad")) check(e.target); if (e.target.name === "ship") { $("#tot").innerHTML = totals(form.ship); $("#topTot").textContent = eur(subtotal() + ship(form.ship)); } };
   fm.addEventListener("focusout", e => { if (e.target.id === "f-email" && e.target.value) check(e.target); });
-  fm.onsubmit = e => {
-    e.preventDefault(); const bad = $$("input[required]", fm).filter(i => !check(i)); if (bad.length) return bad[0].focus();
-    const t = eur(subtotal() + ship(form.ship)); bag = []; form = {}; sync();
-    view.innerHTML = `<section class="sec"><div class="wrap empty"><h1>Trial order complete</h1><p>The total was ${t}. This is where a customer would see their order number and receive an email.</p><a class="btn" href="#home">Back to the shop</a></div></section>`; scrollTo(0, 0); focusTitle();
+  const ask = $("[data-asks]"); if (ask) ask.onclick = () => pages.ask("checkout");
+  fm.onsubmit = async e => {
+    e.preventDefault(); const btn = $("button.btn", fm), er = $("#payErr"); if (btn.disabled) return;
+    const bad = $$("input[required]", fm).filter(i => !check(i)); if (bad.length) return bad[0].focus();
+    btn.disabled = true; btn.textContent = "Placing your order…"; er.hidden = true;
+    const c = { email: form.email.trim(), full_name: form.name.trim(), organization: (form.org || "").trim(), street: form.street.trim(), zip: form.zip.trim(), city: form.city.trim(), country: form.country.trim() };
+    try {
+      const o = await Accounts.place(form.key, bag.map(l => ({ sku: l.sku, size: l.opt, qty: l.n })), c, form.ship || "standard");
+      if (Accounts.user && $("#f-keep")?.checked) { const { email, ...a } = c; Accounts.saveProfile(a).catch(() => {}); }
+      bag = []; form = {}; sync(); S.trackFor = { order: o.number, email: c.email };
+      view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>Thank you, your trial order is in</h1><p>Order number <b class="mail">${esc(o.number)}</b>, total ${eur(o.total_cents / 100)}. Nothing has been charged.</p>${Accounts.user ? `<a class="btn" href="#order-${esc(o.number)}">Track this order</a>` : `<p>Keep this number. You’ll need it and your email to track the order.</p><a class="btn" href="#track">Track this order</a><p><a href="#register">Create an account</a> with ${esc(c.email)} and this order appears there.</p>`}<p><a href="#home">Back to the shop</a></p></div></section>`; if (!Accounts.user) form = { email: c.email, name: c.full_name, org: c.organization }; scrollTo(0, 0); focusTitle();
+    } catch (x) { er.textContent = pages.say(x); er.hidden = false; btn.disabled = false; btn.textContent = "Place trial order"; }
   };
 }
 function withdraw() {
-  const step = h => { view.innerHTML = `<section class="sec"><div class="wrap prose">${h}</div></section>`; };
-  step(`<h1>Withdraw from a contract</h1><p>You have 14 days after delivery to change your mind. You don’t need to give a reason.</p><form id="wd">${[["order", "Order number", "off"], ["name", "Full name", "name"], ["email", "Email for the confirmation", "email"]].map(([i, t, a]) => `<div class="field"><label for="w-${i}">${t}</label><input id="w-${i}" name="${i}" type="${i === "email" ? "email" : "text"}" autocomplete="${a}" required></div>`).join("")}<button class="btn">Continue</button></form>`);
-  $("#wd").onsubmit = e => { e.preventDefault(); step(`<h1>Confirm withdrawal</h1><p>You are withdrawing from order ${esc(e.target.order.value)}.</p><button class="btn" id="wc">Confirm withdrawal</button>`); focusTitle(); $("#wc").onclick = () => { step(`<h1>This is where it is confirmed</h1><p>In the live shop, the customer gets an email with the date and time at once. In this preview nothing was sent.</p><a class="btn" href="#home">Back to the shop</a>`); focusTitle(); }; };
+  const d = S.withdrawFor || {}, step = h => { view.innerHTML = `<section class="sec"><div class="wrap prose">${h}</div></section>`; }; S.withdrawFor = null;
+  step(`<h1>Withdraw from a contract</h1><p>You have 14 days after delivery to change your mind. You don’t need to give a reason.</p><form id="wd">${[["order", "Order number", "off"], ["name", "Full name", "name"], ["email", "Email used for the order", "email"]].map(([i, t, a]) => `<div class="field"><label for="w-${i}">${t}</label><input id="w-${i}" name="${i}" type="${i === "email" ? "email" : "text"}" autocomplete="${a}" value="${esc(d[i] || "")}" required></div>`).join("")}<button class="btn">Continue</button></form>`);
+  $("#wd").onsubmit = e => {
+    e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); step(`<h1>Confirm withdrawal</h1><p>${esc(f.name)}, you are withdrawing from order <b class="mail">${esc(f.order)}</b>.</p><p class="err box" id="we" role="alert" hidden></p><button class="btn" id="wc">Confirm withdrawal</button><p><a href="#withdraw" id="wb">Change the details</a></p>`); focusTitle();
+    $("#wb").onclick = () => { S.withdrawFor = f; go("withdraw"); };
+    $("#wc").onclick = async ev => {
+      const b = ev.currentTarget; b.disabled = true; $("#we").hidden = true;
+      try { const at = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeStyle: "short" }).format(new Date(await Accounts.withdraw(f.order, f.email))); step(`<h1>Your withdrawal is received</h1><p>Order ${esc(f.order)}, received on ${at}.</p><p class="small">${Accounts.live ? "Please save or photograph this page. Email confirmations are not connected yet." : "In this preview nothing was sent. The live shop also confirms this by email."}</p><a class="btn" href="#home">Back to the shop</a>`); focusTitle(); }
+      catch (x) { const w = $("#we"); w.textContent = pages.say(x); w.hidden = false; b.disabled = false; }
+    };
+  };
 }
 const TEXT = {
   delivery: ["Delivery & returns", `<p>Sample terms, to be replaced with your own.</p><h2>Delivery</h2><p>Standard ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}. Express ${eur(SAMPLE_DELIVERY.express)}.</p><h2>Returns</h2><p>Customers in the EU can withdraw within 14 days of delivery. <a href="#withdraw">Start a withdrawal</a>.</p>`],
   imprint: ["Imprint", "<p>To be completed before launch: business name, legal form, address, email, phone, company register and VAT number, and trade authority.</p>"],
-  privacy: ["Privacy", "<p>To be completed before launch, together with the payment, email and hosting providers you choose.</p><h2>In this preview</h2><p>Your bag, saved items and recently viewed items stay in your own browser. What you type at checkout is not sent or stored.</p>"],
+  privacy: ["Privacy", `<p>To be completed before launch, together with the payment, email and hosting providers you choose.</p><h2>In this preview</h2><p>${Accounts.live ? "Your bag and recently viewed items stay in your own browser. If you register or order, your name, email, address, saved items and orders are stored in the shop’s database. You can delete your account under My details." : "Everything stays in your own browser: your bag, saved items, preview account and trial orders. Passwords are not saved."}</p>`],
   terms: ["Terms", "<p>To be completed before launch. Have them checked by a lawyer or your chamber of commerce.</p>"]
+};
+/* accounts: pages live in account-pages.js */
+const go = (h, replace) => { forward = true; if (location.hash === "#" + h) route(); else if (replace) location.replace("#" + h); else location.hash = h; };
+function drawUser() { const u = Accounts.user, a = $("#userA"); a.href = u ? "#account" : "#sign-in"; a.setAttribute("aria-label", u ? "Your account" : "Sign in"); a.classList.toggle("on", !!u); $$("[data-user]").forEach(e => { e.textContent = u ? "Your account" : "Sign in or register"; e.setAttribute("href", u ? "#account" : "#sign-in"); }); }
+const S = {
+  $, $$, esc, eur, view, picture, bySku, toast, add, openBag, go, get form() { return form; }, focusTitle: () => focusTitle(), withdrawFor: null, trackFor: null,
+  signedIn() { saved = [...new Set([...saved, ...(Accounts.profile?.saved || [])])].filter(bySku); drawUser(); sync(); },
+  signedOut() { saved = []; seen = []; keep("tdd-seen", seen); form = {}; drawUser(); sync(); }
 };
 const missing = () => { view.innerHTML = `<section class="sec"><div class="wrap empty"><h1>We can’t find that page</h1><a class="btn" href="#shop">Shop all</a></div></section>`; };
 
@@ -195,7 +221,7 @@ function route() {
   now = h; forward = false; hero.hidden = h !== "home"; closeAll(); item.io?.disconnect();
   const [, kind, id] = h.match(/^(shop|for|item)-(.+)$/) || [];
   if (h === "home") home(); else if (h === "shop" || h === "search") shop(); else if (kind === "shop" && CATEGORIES.some(c => c.id === id)) shop(id); else if (kind === "for" && CODES.some(c => c.id === id)) shop(null, id);
-  else if (kind === "item") item(id); else if (h === "saved") savedPage(); else if (h === "dress-codes") codesPage(); else if (h === "checkout") checkout(); else if (h === "withdraw") withdraw();
+  else if (kind === "item") item(id); else if (h === "saved") savedPage(); else if (h === "dress-codes") codesPage(); else if (h === "checkout") checkout(); else if (h === "withdraw") withdraw(); else if (pages.route(h)) ;
   else if (TEXT[h]) view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>${TEXT[h][0]}</h1>${TEXT[h][1]}</div></section>`; else missing();
   $$("#cats a").forEach(a => a.getAttribute("href") === "#" + h ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   const t = $("h1", view); document.title = h === "home" || !t ? "The Diplomatic District" : `${t.textContent}, The Diplomatic District`;
@@ -214,7 +240,7 @@ small.addEventListener("change", () => { menu(false); if (sheet.open && sheet.cl
 
 document.addEventListener("click", e => {
   if (e.target.closest(".skip")) { e.preventDefault(); $("#main").focus(); return; }
-  const a = e.target.closest("a[href^='#']"); if (a) { forward = true; if (a.getAttribute("href") === location.hash) { closeAll(); scrollTo(0, 0); } }
+  const a = e.target.closest("a[href^='#']"); if (a) { forward = true; if (a.getAttribute("href") === location.hash) { e.preventDefault(); route(); scrollTo(0, 0); } }
   const t = e.target.closest("[data-add],[data-save],[data-try],[data-code],[data-shut],[data-n],[data-rm],[data-opt],[data-size],[data-q],[data-buy],[data-zoom],[data-undo],[data-off],[data-clear]"); if (!t) return; const d = t.dataset;
   if (d.add) add(d.add);
   else if (d.save) { const on = !saved.includes(d.save); saved = on ? [...saved, d.save] : saved.filter(x => x !== d.save); sync(); if (now === "saved") savedPage(); on ? toast("Saved", "View saved", () => { forward = true; location.hash = "saved"; }) : toast("Removed from saved"); }
@@ -251,7 +277,10 @@ let lastY = 0;
 addEventListener("scroll", () => { const y = scrollY; if (Math.abs(y - lastY) < 8) return; $(".top").classList.toggle("away", small.matches && y > lastY && y > 160 && !$("#cats").classList.contains("open") && document.activeElement !== $("#q")); lastY = y; }, { passive: true });
 
 addEventListener("hashchange", route);
-const start = s => { if (s?.form) form = s.form; if (s?.tryOn && bySku(s.tryOn)) tryOn = s.tryOn; drawHero(); sync(); route(); };
+const pages = accountPages(S);
+Accounts.changed = () => { if (Accounts.user) S.signedIn(); else S.signedOut(); if (now) route(); };
+const start = async s => { if (s?.form) form = s.form; if (s?.tryOn && bySku(s.tryOn)) tryOn = s.tryOn; drawHero(); let land = null; try { land = await Accounts.init(); } catch {} if (Accounts.user) S.signedIn(); else { drawUser(); sync(); }
+  if (land === "welcome") { go("account", true); toast("Your email is confirmed. Welcome."); } else if (land) go(land, true); if (now === null) route(); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ form, tryOn }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
 }

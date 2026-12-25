@@ -1,0 +1,119 @@
+// Sign-in, registration, orders, tracking and account pages. store.js passes in its helpers as S.
+const accountPages = S => {
+  const { $, $$, esc, view, picture, bySku, go, toast, focusTitle } = S, A = Accounts;
+  const cents = n => S.eur(n / 100), day = (d, t) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", ...(t && { hour: "2-digit", minute: "2-digit" }) }).format(new Date(d));
+  const NAMES = { received: "Order received", confirmed: "Confirmed", packed: "Packed", shipped: "On its way", delivered: "Delivered", cancelled: "Cancelled" }, FLOW = ["received", "confirmed", "packed", "shipped", "delivered"];
+  const SAY = {
+    credentials: "That email and password don’t match. Try again or reset your password.", exists: "There is already an account with this email. Sign in instead.", no_preview: "No preview account uses this email yet. Create one first.",
+    unconfirmed: "Please confirm your email first. We can send the link again.", slow: "Too many tries. Wait a few minutes and try again.", weak: "Choose a stronger password with at least 10 characters.", same: "Choose a password you haven’t used here before.",
+    not_found: "We can’t find an order with that number and email. Check both and try again.", too_late: "This can’t be changed online any more. Please contact us.", unavailable: "Something in your bag is no longer available. Check your bag and try again.", sign_in: "Please sign in again.", failed: "That didn’t work. Check your connection and try again."
+  };
+  const say = e => SAY[e?.code] || SAY.failed;
+  const page = (h, c = "") => { view.innerHTML = `<section class="sec"><div class="wrap ${c}">${h}</div></section>`; };
+  const field = (id, label, type, ac, val = "", opt) => `<div class="field"><label for="a-${id}">${label}${opt ? " <small>(optional)</small>" : ""}</label>${type === "password" ? `<div class="pw"><input id="a-${id}" name="${id}" type="password" autocomplete="${ac}" ${ac === "new-password" ? `minlength="10" aria-describedby="h-${id} e-${id}"` : `aria-describedby="e-${id}"`} required><button type="button" data-peek aria-label="Show password" aria-pressed="false">Show</button></div>${ac === "new-password" ? `<small id="h-${id}">At least 10 characters</small>` : ""}` : `<input id="a-${id}" name="${id}" type="${type}" ${type === "email" ? `inputmode="email" autocapitalize="none" spellcheck="false"` : ""} autocomplete="${ac}" value="${esc(val || "")}" maxlength="160" aria-describedby="e-${id}" ${opt ? "" : "required"}>`}<span class="err" id="e-${id}" hidden></span></div>`;
+  const mode = A.live ? "" : `<p class="box small">Preview mode: this account exists only in this browser, and no password is saved. Please don’t type a real one.</p>`;
+  // One submit path for every form: checks fields, blocks double taps, shows errors in place.
+  function form(sel, fn) {
+    const f = $(sel), btn = $("button.btn", f), top = document.createElement("p"); top.className = "err box"; top.setAttribute("role", "alert"); top.hidden = true; f.prepend(top); f.noValidate = true;
+    const check = i => { const v = i.value.trim(), ok = i.checkValidity() && (!i.required || v), e = $(".err", i.closest(".field")); i.closest(".field").classList.toggle("bad", !ok); e.hidden = ok; e.textContent = !v ? "Please fill this in" : i.type === "email" ? "Check the email address" : i.minLength > 0 ? "Use at least 10 characters" : "Please check this"; i.setAttribute("aria-invalid", !ok); return ok; };
+    f.oninput = e => { if (e.target.closest(".bad")) check(e.target); };
+    f.onsubmit = async e => {
+      e.preventDefault(); if (btn.disabled) return; const bad = $$(".field input", f).filter(i => !check(i)); if (bad.length) return bad[0].focus();
+      const text = btn.textContent; btn.disabled = true; btn.textContent = "One moment…"; top.hidden = true;
+      try { await fn(Object.fromEntries(new FormData(f)), top); } catch (x) { top.innerHTML = esc(say(x)); if (x?.code === "unconfirmed") top.innerHTML += ` <button type="button" class="link" data-resend>Send it again</button>`; top.hidden = false; top.scrollIntoView({ block: "center" }); }
+      finally { btn.disabled = false; btn.textContent = text; }
+    };
+    return f;
+  }
+  let next = "account";
+  const arrive = () => { S.signedIn(); const n = next; next = "account"; go(n); };
+
+  const signIn = () => {
+    page(`<h1>Sign in</h1>${mode}<form id="af">${field("email", "Email", "email", "username")}${field("password", "Password", "password", "current-password")}<button class="btn">Sign in</button><p><a href="#forgot">Forgot your password?</a></p></form><div class="alt"><h2 class="sub">New here?</h2><p>An account keeps your orders, address and saved items together.</p><a class="btn alt" href="#register">Create an account</a><p><a href="#track">Track an order without an account</a></p></div>`, "narrow");
+    form("#af", async d => { await A.signIn(d.email.trim(), d.password); arrive(); });
+  };
+  const register = () => {
+    page(`<h1>Create an account</h1>${mode}<form id="af">${field("full_name", "Full name", "text", "name", S.form.name)}${field("email", "Email", "email", "email", S.form.email)}${field("organization", "Organization or mission", "text", "organization", S.form.org, 1)}${field("password", "Password", "password", "new-password")}<button class="btn">Create account</button><p class="small">We use these details to run your account and orders. See <a href="#privacy">Privacy</a>.</p></form><p class="alt">Already have an account? <a href="#sign-in">Sign in</a></p>`, "narrow");
+    form("#af", async d => { const r = await A.signUp({ email: d.email.trim(), password: d.password, full_name: d.full_name.trim(), organization: d.organization.trim() }); if (r.confirm) { page(`<h1>Check your email</h1><p>If ${esc(d.email)} can be registered, we’ve sent a link to it. Open it on this device to finish. It may take a few minutes, so check your spam folder too.</p><p>Already registered? <a href="#sign-in">Sign in</a> or <a href="#forgot">reset your password</a>.</p>`, "narrow prose"); focusTitle(); } else arrive(); });
+  };
+  const forgot = () => {
+    page(`<h1>Reset your password</h1>${A.live ? `<p>We’ll email you a link to choose a new one.</p>` : mode}<form id="af">${field("email", "Email", "email", "username")}<button class="btn">Send the link</button></form><p class="alt"><a href="#sign-in">Back to sign in</a></p>`, "narrow");
+    form("#af", async d => { await A.forgot(d.email.trim()); page(A.live ? `<h1>Check your email</h1><p>If there’s an account for ${esc(d.email)}, a link is on its way. Open it on this device.</p>` : `<h1>This is where the email goes out</h1><p>In the live shop, the customer gets a link to choose a new password. In this preview nothing was sent.</p><a class="btn" href="#sign-in">Back to sign in</a>`, "narrow prose"); focusTitle(); });
+  };
+  const newPassword = () => {
+    if (!A.user) return expired(); page(`<h1>Choose a new password</h1>${mode}<form id="af">${field("password", "New password", "password", "new-password")}<button class="btn">Save password</button></form>`, "narrow");
+    form("#af", async d => { await A.setPassword(d.password); toast("Password saved"); go("account"); });
+  };
+  const expired = () => page(`<h1>That link didn’t work</h1><p>It may have expired or been used already. It also has to be opened in the browser where you asked for it.</p><a class="btn" href="#forgot">Send a new link</a><p><a href="#sign-in">Sign in</a></p>`, "narrow prose");
+
+  const badge = o => `<span class="state ${o.status}">${o.withdrawn_at ? "Withdrawal received" : NAMES[o.status]}</span>`;
+  const count = o => o.items.reduce((s, i) => s + i.qty, 0);
+  const thumb = i => { const p = bySku(i.sku); return p ? picture(p, "", "72px") : ""; };
+  const orderRow = o => `<a class="orow" href="#order-${esc(o.number)}"><span class="pics">${o.items.slice(0, 3).map(i => `<span class="pic">${thumb(i)}</span>`).join("")}</span><span><b>${esc(o.number)}</b><small>${day(o.created_at)}, ${count(o)} item${count(o) === 1 ? "" : "s"}</small></span>${badge(o)}<b class="amt">${cents(o.total_cents)}</b></a>`;
+  const nav = on => `<nav class="jump" aria-label="Account">${[["account", "Overview"], ["orders", "Orders"], ["my-details", "My details"], ["saved", "Saved items"]].map(([h, t]) => `<a href="#${h}" ${h === on ? `aria-current="page"` : ""}>${t}</a>`).join("")}<button data-signout>Sign out</button></nav>`;
+  // Pages that wait for data show their frame first and ignore a late answer if the shopper has moved on.
+  async function fill(get, draw, box = "#ab") { const el = $(box); try { const d = await get(); if (el.isConnected) draw(d, el); } catch (e) { if (!el.isConnected) return; if (e?.code === "sign_in") { await A.signOut(); return go("sign-in"); } el.innerHTML = `<div class="box"><p>${esc(say(e))}</p><button class="btn" data-again>Try again</button></div>`; $("[data-again]", el).onclick = () => { el.innerHTML = wait; fill(get, draw, box); }; } }
+  const wait = `<p class="small" role="status">Loading…</p>`;
+  const noOrders = `<div class="empty"><p>You haven’t ordered anything yet.</p><a class="btn" href="#shop">Start shopping</a></div>`;
+
+  const account = () => {
+    const p = A.profile || {}; page(`<h1>Hello${p.full_name ? `, ${esc(p.full_name.split(" ")[0])}` : ""}</h1>${nav("account")}${mode}<div class="over"><div><h2 class="sub">Latest order</h2><div id="ab">${wait}</div></div><div class="box"><h2 class="sub">Delivery address</h2>${p.street ? `<p>${[p.full_name, p.organization, p.street, `${p.zip} ${p.city}`, p.country].filter(Boolean).map(esc).join("<br>")}</p>` : `<p>Save an address to check out faster.</p>`}<a href="#my-details">${p.street ? "Change" : "Add address"}</a></div></div>`);
+    fill(A.orders, (l, el) => { el.innerHTML = l.length ? `${orderRow(l[0])}<p class="more"><a href="#order-${esc(l[0].number)}">Track this order</a>${l.length > 1 ? `<a href="#orders">All ${l.length} orders</a>` : ""}</p>` : noOrders; });
+  };
+  const orders = () => { page(`<h1>Your orders</h1>${nav("orders")}<div id="ab">${wait}</div>`); fill(A.orders, (l, el) => { el.innerHTML = l.length ? `<div class="olist">${l.map(orderRow).join("")}</div>` : noOrders; }); };
+
+  const steps = o => {
+    const at = s => o.events.findLast(e => e.status === s)?.at, i = FLOW.indexOf(o.status);
+    if (o.status === "cancelled") return `<ol class="steps"><li class="done"><b>${NAMES.received}</b><span>${day(at("received"), 1)}</span></li><li class="done now"><b>Cancelled</b><span>${day(at("cancelled"), 1)}</span></li></ol>`;
+    return `<ol class="steps">${FLOW.map((s, k) => `<li class="${k <= i ? "done" : ""} ${k === i ? "now" : ""}" ${k === i ? `aria-current="step"` : ""}><b>${NAMES[s]}</b><span>${k <= i && at(s) ? day(at(s), 1) : k > i ? "To come" : ""}</span></li>`).join("")}</ol>`;
+  };
+  const canWithdraw = o => !o.withdrawn_at && ["shipped", "delivered", "packed", "confirmed"].includes(o.status) && (!o.delivered_at || Date.now() - new Date(o.delivered_at) < 15 * 864e5);
+  const orderHtml = (o, mine) => `<div class="onum"><p>${badge(o)}</p><p>Placed on ${day(o.created_at)}</p></div>
+<div class="prod order2"><div><h2 class="sub">Tracking</h2>${o.withdrawn_at ? `<p class="box">Your withdrawal was received on ${day(o.withdrawn_at, 1)}.</p>` : ""}${steps(o)}
+${o.tracking_number ? `<p class="box">${esc(o.carrier || "Carrier")}: <b>${esc(o.tracking_number)}</b>${/^https:\/\//.test(o.tracking_url) ? `<br><a href="${esc(o.tracking_url)}" target="_blank" rel="noopener noreferrer">Follow the parcel</a>` : ""}</p>` : ""}
+${!A.live && FLOW.indexOf(o.status) > -1 && o.status !== "delivered" ? `<p class="box small">Preview only: see what the customer sees next. <button class="link" data-next>Move to the next step</button></p>` : ""}</div>
+<div><h2 class="sub">Items</h2>${o.items.map(i => { const p = bySku(i.sku), t = `<h3>${esc(i.name)}</h3>`; return `<div class="line"><div class="pic">${thumb(i)}</div><div>${p ? `<a href="#item-${p.slug}">${t}</a>` : t}<p class="small">${i.size ? `Size ${esc(i.size)}, ` : ""}quantity ${i.qty}</p></div><b>${cents(i.qty * i.price_cents)}</b></div>`; }).join("")}
+<div class="sum"><p><span>Items</span><span>${cents(o.items_cents)}</span></p><p><span>${o.ship_method === "express" ? "Express" : "Standard"} delivery</span><span>${o.ship_cents ? cents(o.ship_cents) : "Free"}</span></p><p class="tot"><span>Total</span><span>${cents(o.total_cents)}</span></p></div><p class="small">${o.paid ? "Paid" : "No payment has been taken."}</p>
+${mine ? `<h2 class="sub">Delivery to</h2><p>${[o.full_name, o.organization, o.street, `${o.zip} ${o.city}`, o.country].filter(Boolean).map(esc).join("<br>")}</p><div class="acts"><button class="btn" data-again>Buy again</button>${o.status === "received" ? `<button class="btn alt" data-cancel>Cancel order</button>` : ""}${canWithdraw(o) ? `<a class="btn alt" href="#withdraw" data-wd>Withdraw from contract</a>` : ""}</div>` : ""}</div></div>`;
+  function wire(o, el, again) {
+    const on = (s, f) => { const b = $(s, el); if (b) b.onclick = f; };
+    on("[data-next]", async () => { await A.next(o.number); again(); });
+    on("[data-wd]", () => { S.withdrawFor = { order: o.number, email: o.email, name: o.full_name }; });
+    on("[data-again]", () => { const n = o.items.filter(i => { const p = bySku(i.sku); return p && p.price != null && (!p.sizes || p.sizes.includes(i.size)); }); n.forEach(i => S.add(i.sku, i.qty, i.size, true)); n.length ? S.openBag() : toast("These items are no longer available"); });
+    on("[data-cancel]", e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Yes, cancel this order"; return; } b.disabled = true; A.cancel(o.number).then(() => { toast("Order cancelled"); again(); }, x => { toast(say(x)); again(); }); });
+  }
+  const order = n => { page(`<nav class="crumb" aria-label="Breadcrumb"><a href="#orders">Your orders</a></nav><h1>Order ${esc(n)}</h1><div id="ab">${wait}</div>`); fill(A.orders, (l, el) => { const o = l.find(x => x.number === n); if (!o) { el.innerHTML = `<div class="empty"><p>This order isn’t in your account.</p><a class="btn" href="#track">Track it with your email</a></div>`; return; } el.innerHTML = orderHtml(o, true); wire(o, el, () => order(n)); }); };
+  const track = () => {
+    const d = S.trackFor || {}; S.trackFor = null;
+    page(`<h1>Track an order</h1><p>Your order number starts with DD and is on your order confirmation.</p><form id="af">${field("order", "Order number", "text", "off", d.order)}${field("email", "Email used for the order", "email", "email", d.email)}<button class="btn">Track order</button></form>${A.user ? "" : `<p class="alt">Have an account? <a href="#sign-in">Sign in</a> to see all your orders.</p>`}`, "narrow");
+    const run = async v => { const o = await A.track(v.order, v.email); page(`<nav class="crumb" aria-label="Breadcrumb"><a href="#track">Track another order</a></nav><h1>Order ${esc(o.number)}</h1><div id="ab">${orderHtml(o, false)}</div>`); wire(o, $("#ab"), () => run(v)); focusTitle(); scrollTo(0, 0); };
+    form("#af", run);
+  };
+
+  const details = () => {
+    const p = A.profile || {}; page(`<h1>My details</h1>${nav("my-details")}<div class="over"><form id="af"><h2 class="sub">Name and address</h2>${field("full_name", "Full name", "text", "name", p.full_name)}${field("organization", "Organization or mission", "text", "organization", p.organization, 1)}${field("street", "Street and number", "text", "address-line1", p.street, 1)}<div class="two">${field("zip", "Postcode", "text", "postal-code", p.zip, 1)}${field("city", "City", "text", "address-level2", p.city, 1)}</div>${field("country", "Country", "text", "country-name", p.country, 1)}<button class="btn">Save</button></form>
+<div><div class="box"><h2 class="sub">Sign-in</h2><p>Email: <b class="mail">${esc(A.user.email)}</b></p><form id="pf">${field("password", "New password", "password", "new-password")}<button class="btn alt">Change password</button></form></div><div class="box danger"><h2 class="sub">Delete account</h2><p class="small">This removes your login, address and saved items. Past orders are kept only as long as the law requires.</p><button class="btn alt" data-del>Delete my account</button></div></div></div>`);
+    form("#af", async d => { for (const k in d) d[k] = d[k].trim(); await A.saveProfile(d); toast("Saved"); });
+    const pf = form("#pf", async d => { await A.setPassword(d.password); pf.reset(); toast(A.live ? "Password changed" : "In the live shop, your password is now changed"); });
+    $("[data-del]").onclick = async e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Yes, delete it for good"; return; } b.disabled = true; try { await A.remove(); S.signedOut(); go("home"); toast("Your account has been deleted"); } catch (x) { b.disabled = false; toast(say(x)); } };
+  };
+
+  document.addEventListener("click", async e => {
+    const t = e.target.closest("[data-peek],[data-signout],[data-resend]"); if (!t) return;
+    if ("peek" in t.dataset) { const i = t.previousElementSibling, on = i.type === "password"; i.type = on ? "text" : "password"; t.textContent = on ? "Hide" : "Show"; t.setAttribute("aria-pressed", on); t.setAttribute("aria-label", on ? "Hide password" : "Show password"); }
+    else if ("signout" in t.dataset) { await A.signOut(); S.signedOut(); go("home"); toast("You’re signed out"); }
+    else { try { await A.resend($("#a-email").value.trim()); toast("We’ve sent the link again"); } catch (x) { toast(say(x)); } }
+  });
+
+  const open = { "sign-in": signIn, register, forgot, "new-password": newPassword, "link-expired": expired, track }, mine = { account, orders, "my-details": details };
+  return {
+    say, SAY, ask: n => { next = n; },
+    // Returns true when it has drawn the page.
+    route(h) {
+      const o = h.match(/^order-(DD-[2-9A-Z]{5}-[2-9A-Z]{5})$/)?.[1];
+      if (A.user && ["sign-in", "register"].includes(h)) { setTimeout(() => go("account", true)); return true; }
+      if (open[h]) { open[h](); return true; }
+      if (mine[h] || o) { if (!A.user) { next = h; signIn(); } else o ? order(o) : mine[h](); return true; }
+    }
+  };
+};

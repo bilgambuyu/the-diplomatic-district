@@ -45,3 +45,12 @@ Save each photo as WebP in two square sizes, `TDD-101.webp` (1000 px) and `TDD-1
 ## Brand colours
 
 Navy `#12204A`, brass `#E9B24A`
+
+## Customer accounts
+
+Customers can register, sign in, reset a password, save their address and favourites, order (with or without an account), see past orders, track, reorder, cancel, withdraw and delete their account.
+
+- **Preview mode** (now): `js/config.js` is empty, so accounts and orders stay in one browser. No password is stored.
+- **Real accounts**: follow `supabase/SETUP.md`. Prices and totals are then calculated in the database, and customers can only reach their own orders.
+
+`js/accounts.js` talks to the account service, `js/account-pages.js` draws the pages, `supabase/schema.sql` holds the database and its rules.
