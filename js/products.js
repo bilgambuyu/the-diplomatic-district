@@ -349,14 +349,14 @@ const PRODUCTS = [
 ];
 
 const CODES = [
-  { id: "business", name: "Business attire", event: "a working lunch", means: "The normal office standard: a suit and tie, or an equally formal outfit.",
+  { id: "business", name: "Business attire", means: "The normal office standard: a suit and tie, or an equally formal outfit.",
     wear: [["Suit", "Navy or charcoal, single-breasted"], ["Shirt", "White or pale blue"], ["Tie", "Quiet pattern or solid"], ["Shoes", "Polished dark leather"]] },
-  { id: "lounge", name: "Lounge suit", event: "a National Day reception", means: "On diplomatic cards this is a dark suit and tie. “Informal” often means the same, not casual clothes.",
+  { id: "lounge", name: "Lounge suit", means: "On diplomatic cards this is a dark suit and tie. “Informal” often means the same, not casual clothes.",
     wear: [["Suit", "Dark, matching jacket and trousers"], ["Shirt", "White, plain"], ["Tie", "Yes, with a pocket square"], ["Shoes", "Black lace-ups"]] },
-  { id: "cocktail", name: "Cocktail", event: "an evening reception", means: "Smart evening clothes with a little more colour than the office.",
+  { id: "cocktail", name: "Cocktail", means: "Smart evening clothes with a little more colour than the office.",
     wear: [["Suit", "Dark"], ["Shirt", "White or lightly patterned"], ["Tie", "Your most colourful, or silk at the collar"], ["Shoes", "Dark leather"]] },
-  { id: "smart", name: "Smart casual", event: "a weekend garden party", means: "Tidy and relaxed. A jacket is safe, a tie is optional.",
+  { id: "smart", name: "Smart casual", means: "Tidy and relaxed. A jacket is safe, a tie is optional.",
     wear: [["Jacket", "Blazer or sports jacket"], ["Shirt", "Open collar"], ["Neck", "A cravat, or nothing"], ["Shoes", "Loafers or clean leather"]] },
-  { id: "blacktie", name: "Black tie", event: "a gala dinner", means: "A dinner jacket with a black bow tie. A long tie is not a substitute. National dress is usually welcome too.",
+  { id: "blacktie", name: "Black tie", means: "A dinner jacket with a black bow tie. A long tie is not a substitute. National dress is usually welcome too.",
     wear: [["Suit", "Dinner jacket, matching trousers"], ["Shirt", "White dress shirt"], ["Tie", "Black bow tie"], ["Watch", "Slim and plain"]] }
 ];

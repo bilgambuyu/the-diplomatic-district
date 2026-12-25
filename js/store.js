@@ -9,7 +9,7 @@ const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const okLine = l => { const p = bySku(l.sku); return p && p.price != null && (!p.sizes || p.sizes.includes(l.opt)); };
 let bag = load("tdd-bag", []).filter(okLine).map(l => bySku(l.sku).sizes ? l : { ...l, opt: "" }), saved = load("tdd-saved", []).filter(bySku), seen = load("tdd-seen", []).filter(bySku);
 const noFilt = () => ({ q: "", colour: [], code: [], cat: [], max: 0, sort: "new" });
-let code = "lounge", tryOn = "TDD-102", filt = noFilt(), form = {}, sel = { qty: 1, opt: "" };
+let tryOn = "TDD-102", filt = noFilt(), form = {}, sel = { qty: 1, opt: "" };
 const small = matchMedia("(max-width:1023px)"), bagD = $("#bag"), sheet = $("#sheet");
 
 /* photos come in two widths: name-s.webp (480) and name.webp (1000) */
@@ -71,11 +71,6 @@ function drawHero() {
   $("#bust").innerHTML = `<a href="#item-${p.slug}">${picture(p, p.name, "(max-width:700px) 100vw, 600px", true)}</a>`;
 }
 const wearList = c => `<ul class="wear">${c.wear.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ul>`;
-function inviteHtml() {
-  const c = CODES.find(x => x.id === code);
-  return `<div class="wrap"><div class="paper">The Ambassador<br>requests the pleasure of your company at<strong>${c.event}</strong>on Thursday at seven o’clock<br><mark>${c.name}</mark></div>
-<div><h2>What does the invitation say?</h2><div class="chips" role="group" aria-label="Dress code">${CODES.map(x => `<button data-code="${x.id}" aria-pressed="${x.id === code}">${x.name}</button>`).join("")}</div><p>${c.means}</p>${wearList(c)}<a class="btn br" href="#for-${c.id}">See what suits this card</a></div></div>`;
-}
 const rail = (title, href, link, list, cls = "") => `<section class="sec ${cls}"><div class="wrap"><div class="head"><h2>${title}</h2>${href ? `<a href="${href}">${link}</a>` : ""}</div><div class="rail" tabindex="0" role="group" aria-label="${title}">${list.map(card).join("")}</div></div></section>`;
 const recent = not => { const r = seen.filter(s => s !== not).map(bySku).slice(0, 8); return r.length > 1 ? rail("Recently viewed", "", "", r) : ""; };
 // "Show more" on the home page: the hand-picked eight first, then one from each category in turn.
@@ -94,8 +89,7 @@ function home(back) {
   if (!back) home.n = FIRST;
   view.innerHTML = `<section class="sec"><div class="wrap"><div class="head"><h2>Shop by category</h2><a href="#shop">Shop all</a></div><div class="tiles">${CATEGORIES.filter(c => inCat(c.id).length).map(c => `<a class="tile" href="#shop-${c.id}"><span class="pic">${picture(inCat(c.id)[0], "", "(max-width:700px) 23vw, 290px")}</span><b>${c.name}</b><small>${c.note}</small></a>`).join("")}</div></div></section>
 <section class="sec tight"><div class="wrap"><div class="head"><h2>A good place to start</h2></div><div class="grid" id="homeGrid">${homeList().slice(0, home.n).map(card).join("")}</div><div class="showmore" id="homeMore">${moreHtml()}</div></div></section>
-<section class="sec invite" id="invite">${inviteHtml()}</section>
-${rail("Suits for every card", "#shop-suits", "All suits", ["TDD-720", "TDD-725", "TDD-714", "TDD-721", "TDD-701", "TDD-738", "TDD-710", "TDD-733"].map(bySku).filter(Boolean))}${rail("Shoes for long receptions", "#shop-shoes", "All shoes", inCat("shoes").slice(0, 8))}${rail("On the wrist", "#shop-watches", "All watches", inCat("watches"), "night")}${recent()}
+${rail("Suits for every occasion", "#shop-suits", "All suits", ["TDD-720", "TDD-725", "TDD-714", "TDD-721", "TDD-701", "TDD-738", "TDD-710", "TDD-733"].map(bySku).filter(Boolean))}${rail("Shoes for long receptions", "#shop-shoes", "All shoes", inCat("shoes").slice(0, 8))}${rail("On the wrist", "#shop-watches", "All watches", inCat("watches"), "night")}${recent()}
 <section class="facts"><div class="wrap"><div><h3>Delivery</h3><p>Standard ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}.</p></div><div><h3>14 days to change your mind</h3><p>Withdraw online in two steps, without giving a reason.</p></div><div><h3>Not sure what to wear?</h3><p><a href="#dress-codes">Read the dress codes</a> in plain words.</p></div></div></section>`;
 }
 
@@ -253,12 +247,11 @@ small.addEventListener("change", () => { menu(false); if (sheet.open && sheet.cl
 document.addEventListener("click", e => {
   if (e.target.closest(".skip")) { e.preventDefault(); $("#main").focus(); return; }
   const a = e.target.closest("a[href^='#']"); if (a) { forward = true; if (a.getAttribute("href") === location.hash) { e.preventDefault(); route(); scrollTo(0, 0); } }
-  const t = e.target.closest("[data-add],[data-save],[data-try],[data-code],[data-shut],[data-n],[data-rm],[data-opt],[data-size],[data-q],[data-buy],[data-zoom],[data-undo],[data-off],[data-clear],[data-more]"); if (!t) return; const d = t.dataset;
+  const t = e.target.closest("[data-add],[data-save],[data-try],[data-shut],[data-n],[data-rm],[data-opt],[data-size],[data-q],[data-buy],[data-zoom],[data-undo],[data-off],[data-clear],[data-more]"); if (!t) return; const d = t.dataset;
   if (d.add) add(d.add);
   else if ("more" in d) showMore();
   else if (d.save) { const on = !saved.includes(d.save); saved = on ? [...saved, d.save] : saved.filter(x => x !== d.save); sync(); if (now === "saved") savedPage(); on ? toast("Saved", "View saved", () => { forward = true; location.hash = "saved"; }) : toast("Removed from saved"); }
   else if (d.try) { tryOn = d.try; drawHero(); $(`[data-try="${tryOn}"]`).focus({ preventScroll: true }); }
-  else if (d.code) { code = d.code; $("#invite").innerHTML = inviteHtml(); $(`[data-code="${code}"]`).focus({ preventScroll: true }); }
   else if ("shut" in d) t.closest("dialog")?.close();
   else if (d.n) { const i = +d.n, l = bag[i]; if (l.n + +d.d < 1) return drop(i); l.n = Math.min(20, l.n + +d.d); sync(); $(`[data-n="${i}"][data-d="${d.d}"]`, bagD)?.focus(); }
   else if (d.rm) drop(+d.rm);

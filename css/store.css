@@ -59,11 +59,6 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .heart{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--navy)}
 .heart svg{width:21px;fill:none;stroke:currentColor;stroke-width:2}.heart[aria-pressed=true] svg{fill:var(--wine);stroke:var(--wine)}
 
-/* invitation */
-.invite{background:var(--wine);color:#fff}
-.invite .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,5vw,64px);align-items:center}
-.paper{background:#fffdf8;color:#1b1b22;border-radius:3px;padding:34px 26px;text-align:center;box-shadow:0 22px 50px #2b071180;transform:rotate(-1.500deg);font-family:Georgia,serif;font-size:17px;line-height:1.7;border:1px solid #d9c690;outline:1px solid #d9c690;outline-offset:-10px}
-.paper strong{display:block;font-size:26px;font-weight:400;font-style:italic;line-height:1.3;margin:6px 0}.paper mark{display:inline-block;margin-top:12px;background:var(--brass);padding:1px 12px;font-size:18px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
 .chips button,.chips a{min-height:44px;padding:0 16px;border-radius:22px;border:1.500px solid currentColor;background:none;font-weight:600;text-decoration:none;display:inline-flex;align-items:center}
 .chips [aria-pressed=true],.chips [aria-current]{background:var(--brass);border-color:var(--brass);color:var(--deep)}
@@ -134,7 +129,7 @@ h1:focus{outline:0;box-shadow:none}.sub{font-size:20px}.lab{margin-bottom:8px}.l
 @media(min-width:701px) and (max-width:1023px){.find{max-width:none;margin-inline:12px 6px}.logo{margin-right:0}.logo img{width:180px}.sec .grid:has(>:nth-child(4):last-child),.sec .grid:has(>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){
  .notice{font-size:13px;padding:5px 12px;line-height:1.4}.bar{flex-wrap:wrap;padding-block:6px 10px}.find{order:9;flex-basis:100%;max-width:none}.find input{height:44px}
- .hero .wrap,.invite .wrap,.prod,.code{grid-template-columns:minmax(0,1fr)}.hero .wrap{gap:20px}.say{padding-block:24px 0}.say>p{font-size:17px;margin:10px 0 16px}.bust{min-height:0;aspect-ratio:1.150;margin-inline:calc(-1*max(16px,3vw))}
+ .hero .wrap,.prod,.code{grid-template-columns:minmax(0,1fr)}.hero .wrap{gap:20px}.say{padding-block:24px 0}.say>p{font-size:17px;margin:10px 0 16px}.bust{min-height:0;aspect-ratio:1.150;margin-inline:calc(-1*max(16px,3vw))}
  .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}.tile b{font-size:13px;margin-top:7px;text-align:center}.tile small{display:none}
  .grid,.shop .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 12px}.card h3{font-size:15px}
  .rail{grid-auto-columns:62%;margin-inline:calc(-1*max(16px,3vw));padding-inline:max(16px,3vw);scroll-padding-inline:max(16px,3vw);scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
