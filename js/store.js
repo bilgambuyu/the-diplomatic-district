@@ -2,7 +2,9 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const eur = n => new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" }).format(n);
+const priceText = n => n == null ? "Price to be confirmed" : eur(n);
 const bySku = s => PRODUCTS.find(p => p.sku === s), view = $("#view"), hero = $("#hero");
+const hasPendingPrice = () => bag.some(l => bySku(l.sku)?.price == null);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 let bag = load("tdd-bag", []).filter(l => bySku(l.sku)).map(l => bySku(l.sku).options ? l : { ...l, opt: "" }), saved = load("tdd-saved", []).filter(bySku);
@@ -14,12 +16,12 @@ const heart = `<svg viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 8.800A4.6
 const card = p => `<article class="card"><a class="pic" href="#item-${p.slug}" tabindex="-1" aria-hidden="true">${picture(p)}</a>
 <button class="heart" data-save="${p.sku}" aria-pressed="${saved.includes(p.sku)}" aria-label="Save ${esc(p.name)}">${heart}</button>
 <h3><a href="#item-${p.slug}">${esc(p.name)}</a></h3><p>${esc(p.facts[0][1])}</p>
-<div class="row"><span class="price">${eur(p.price)}</span><button class="add" data-add="${p.sku}" aria-label="Add ${esc(p.name)} to bag">+</button></div></article>`;
+<div class="row"><span class="price">${priceText(p.price)}</span><button class="add" data-add="${p.sku}" aria-label="Add ${esc(p.name)} to bag">+</button></div></article>`;
 const toast = t => { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 2400); };
 
 /* bag */
-const subtotal = () => bag.reduce((s, l) => s + bySku(l.sku).price * l.n, 0);
-const ship = (m = "standard") => !bag.length ? 0 : m === "express" ? SAMPLE_DELIVERY.express : subtotal() >= SAMPLE_DELIVERY.freeFrom ? 0 : SAMPLE_DELIVERY.standard;
+const subtotal = () => bag.reduce((s, l) => s + (bySku(l.sku).price == null ? 0 : bySku(l.sku).price * l.n), 0);
+const ship = (m = "standard") => !bag.length || hasPendingPrice() ? null : m === "express" ? SAMPLE_DELIVERY.express : subtotal() >= SAMPLE_DELIVERY.freeFrom ? 0 : SAMPLE_DELIVERY.standard;
 function add(sku, n = 1, opt) {
   const p = bySku(sku); opt = opt || (p.options ? p.options[0] : "");
   const l = bag.find(x => x.sku === sku && x.opt === opt);
@@ -34,13 +36,13 @@ function sync() {
   $$("[data-save]").forEach(e => e.setAttribute("aria-pressed", saved.includes(e.dataset.save)));
   if (!$("#bag").hidden) drawBag();
 }
-const totals = m => `<p><span>Items</span><span>${eur(subtotal())}</span></p><p><span>Delivery</span><span>${ship(m) ? eur(ship(m)) : "Free"}</span></p><p class="tot"><span>Total</span><span>${eur(subtotal() + ship(m))}</span></p>`;
+const totals = m => hasPendingPrice() ? `<p><span>Items</span><span>Price to be confirmed</span></p><p><span>Delivery</span><span>Price to be confirmed</span></p><p class="tot"><span>Total</span><span>Price to be confirmed</span></p>` : `<p><span>Items</span><span>${eur(subtotal())}</span></p><p><span>Delivery</span><span>${ship(m) ? eur(ship(m)) : "Free"}</span></p><p class="tot"><span>Total</span><span>${eur(subtotal() + ship(m))}</span></p>`;
 function drawBag() {
   const left = SAMPLE_DELIVERY.freeFrom - subtotal();
   $("#bag").innerHTML = `<header><h2 id="bagT">Your bag</h2><button class="ico" data-close aria-label="Close bag"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>` + (!bag.length
     ? `<div class="empty"><p>Your bag is empty.</p><a class="btn" href="#shop" data-close>Shop all</a></div>`
-    : `<p>${left > 0 ? `Add ${eur(left)} more for free delivery` : "Delivery is free on this order"}</p><div class="meter"><i style="width:${Math.min(100, subtotal() / SAMPLE_DELIVERY.freeFrom * 100)}%"></i></div>
-<div class="lines">${bag.map((l, i) => { const p = bySku(l.sku); return `<div class="line"><div class="pic">${picture(p)}</div><div><h3>${esc(p.name)}</h3>${l.opt ? `<p class="small">${esc(l.opt)}</p>` : ""}<div class="qty"><button data-n="${i}" data-d="-1" aria-label="One fewer">−</button><span>${l.n}</span><button data-n="${i}" data-d="1" aria-label="One more">+</button></div></div><div><b>${eur(p.price * l.n)}</b><br><button class="rm" data-rm="${i}">Remove</button></div></div>`; }).join("")}</div>
+    : `<p>${hasPendingPrice() ? "Delivery and total will be calculated after prices are confirmed" : left > 0 ? `Add ${eur(left)} more for free delivery` : "Delivery is free on this order"}</p><div class="meter"><i style="width:${hasPendingPrice() ? 0 : Math.min(100, subtotal() / SAMPLE_DELIVERY.freeFrom * 100)}%"></i></div>
+<div class="lines">${bag.map((l, i) => { const p = bySku(l.sku); return `<div class="line"><div class="pic">${picture(p)}</div><div><h3>${esc(p.name)}</h3>${l.opt ? `<p class="small">${esc(l.opt)}</p>` : ""}<div class="qty"><button data-n="${i}" data-d="-1" aria-label="One fewer">−</button><span>${l.n}</span><button data-n="${i}" data-d="1" aria-label="One more">+</button></div></div><div><b>${p.price == null ? "Price to be confirmed" : eur(p.price * l.n)}</b><br><button class="rm" data-rm="${i}">Remove</button></div></div>`; }).join("")}</div>
 <div class="sum">${totals()}<a class="btn br" href="#checkout" data-close>Go to checkout</a></div>`);
 }
 function openBag(o) {
@@ -53,7 +55,7 @@ function openBag(o) {
 function drawHero() {
   const ties = PRODUCTS.filter(p => p.cat === "ties"), p = bySku(tryOn);
   $("#swatches").innerHTML = ties.map(t => `<button data-try="${t.sku}" aria-pressed="${t.sku === tryOn}" aria-label="${esc(t.name)}"><img src="${t.photos[0]}" alt=""></button>`).join("");
-  $("#heroBuy").innerHTML = `<p>${esc(p.name)}, ${eur(p.price)}</p><div><button class="btn" data-add="${p.sku}">Add this set</button><a class="btn alt" href="#shop">Shop everything</a></div>`;
+  $("#heroBuy").innerHTML = `<p>${esc(p.name)}, ${priceText(p.price)}</p><div><button class="btn" data-add="${p.sku}">Add this set</button><a class="btn alt" href="#shop">Shop everything</a></div>`;
   $("#bust").innerHTML = picture(p, p.name).replace(` loading="lazy"`, "");
 }
 
@@ -82,8 +84,8 @@ function shop(cat, codeId) {
   $("#sort").value = filt.sort;
   const run = () => {
     const words = filt.q.toLowerCase().split(/\s+/).filter(Boolean);
-    let r = base.filter(p => (!filt.colour.length || filt.colour.includes(p.colour)) && (!filt.code.length || filt.code.some(x => p.codes.includes(x))) && (!filt.max || p.price <= filt.max) && words.every(w => hay(p).includes(w)));
-    if (filt.sort !== "new") r.sort((a, b) => filt.sort === "low" ? a.price - b.price : b.price - a.price);
+    let r = base.filter(p => (!filt.colour.length || filt.colour.includes(p.colour)) && (!filt.code.length || filt.code.some(x => p.codes.includes(x))) && (!filt.max || (p.price != null && p.price <= filt.max)) && words.every(w => hay(p).includes(w)));
+    if (filt.sort !== "new") r.sort((a, b) => { if (a.price == null) return 1; if (b.price == null) return -1; return filt.sort === "low" ? a.price - b.price : b.price - a.price; });
     $("#count").textContent = `${r.length} item${r.length === 1 ? "" : "s"}${filt.q ? ` for “${filt.q}”` : ""}`;
     $("#results").innerHTML = r.length ? `<div class="grid">${r.map(card).join("")}</div>` : `<div class="empty"><p>Nothing matches that yet.</p><button class="btn" id="clear">Clear filters</button></div>`;
   };
@@ -97,8 +99,8 @@ function item(slug) {
   const p = PRODUCTS.find(x => x.slug === slug); if (!p) return missing();
   const c = CATEGORIES.find(x => x.id === p.cat); if (p.options && !p.options.includes(sel.opt)) sel.opt = p.options[0];
   const more = PRODUCTS.filter(x => x !== p && x.codes.some(y => p.codes.includes(y))).sort((a, b) => (a.cat === p.cat) - (b.cat === p.cat)).slice(0, 4);
-  view.innerHTML = `<section class="sec"><div class="wrap"><p class="crumb"><a href="#shop">Shop</a> / <a href="#shop-${c.id}">${c.name}</a></p><div class="prod"><div><div class="shot">${picture(p, p.name)}</div></div>
-<div class="info"><h1>${esc(p.name)}</h1><p class="price">${eur(p.price)}</p><p>${esc(p.line)}</p>
+  view.innerHTML = `<section class="sec"><div class="wrap"><p class="crumb"><a href="#shop">Shop</a> / <a href="#shop-${c.id}">${c.name}</a></p><div class="prod"><div><div class="shot">${picture(p, p.name)}</div>${p.source ? `<p class="small source" style="margin-top:8px">Image source: <a href="${esc(p.source.url)}" target="_blank" rel="noopener noreferrer">${esc(p.source.label)}</a></p>` : ""}</div>
+<div class="info"><h1>${esc(p.name)}</h1><p class="price">${priceText(p.price)}</p><p>${esc(p.line)}</p>
 ${p.options ? `<div><b>Pattern</b><div class="opts" style="margin-top:8px">${p.options.map(o => `<button data-opt="${o}" aria-pressed="${o === sel.opt}">${o}</button>`).join("")}</div></div>` : ""}
 <div class="buy"><div class="qty"><button data-q="-1" aria-label="One fewer">−</button><span id="qn">${sel.qty}</span><button data-q="1" aria-label="One more">+</button></div><button class="btn br" id="addMain">Add to bag</button></div>
 <button class="btn alt" data-save="${p.sku}" aria-pressed="${saved.includes(p.sku)}">Save for later</button>
@@ -114,11 +116,12 @@ const FIELDS = [["email", "Email", "email"], ["name", "Full name", "name"], ["or
 const field = ([id, t, ac, optional]) => `<label class="field" for="f-${id}">${t}${optional ? " <small>Optional</small>" : ""}<input id="f-${id}" name="${id}" type="${id === "email" ? "email" : "text"}" autocomplete="${ac}" value="${esc(form[id] || "")}" ${optional ? "" : "required"}><span class="err" hidden></span></label>`;
 function checkout() {
   if (!bag.length) { view.innerHTML = `<section class="sec"><div class="wrap empty"><h1>Your bag is empty</h1><a class="btn" href="#shop">Shop all</a></div></section>`; return; }
+  if (hasPendingPrice()) { view.innerHTML = `<section class="sec"><div class="wrap empty"><h1>Prices to be confirmed</h1><p>One or more preview items in your bag do not have a verified price yet. They can be purchased after the catalogue is updated.</p><a class="btn" href="#shop">Continue browsing</a></div></section>`; return; }
   const F = FIELDS.map(field), m = form.ship || "standard";
   view.innerHTML = `<section class="sec"><div class="wrap"><div class="head"><h1>Checkout</h1></div><div class="pay"><form id="pay" novalidate>${F.slice(0, 4).join("")}<div class="two">${F[4]}${F[5]}</div>${F[6]}
 <h2 style="font-size:22px;margin-top:10px">Delivery</h2>${[["standard", "Standard"], ["express", "Express"]].map(([v, t]) => `<label class="radio" for="s-${v}"><input type="radio" name="ship" id="s-${v}" value="${v}" ${m === v ? "checked" : ""}>${t}<b>${ship(v) ? eur(ship(v)) : "Free"}</b></label>`).join("")}
 <h2 style="font-size:22px;margin-top:10px">Payment</h2><p class="box">Card, PayPal and bank payment appear here once a payment provider is connected. This preview never asks for card details.</p><button class="btn br">Place trial order</button><p class="small">Nothing is charged, sent or stored.</p></form>
-<div class="box"><h2 style="font-size:22px;margin-bottom:10px">Your order</h2><div class="sum">${bag.map(l => `<p><span>${l.n} × ${esc(bySku(l.sku).name)}${l.opt ? `, ${esc(l.opt)}` : ""}</span><span>${eur(l.n * bySku(l.sku).price)}</span></p>`).join("")}<hr style="border:0;border-top:1px solid var(--line)"><div id="tot">${totals(m)}</div></div></div></div></div></section>`;
+<div class="box"><h2 style="font-size:22px;margin-bottom:10px">Your order</h2><div class="sum">${bag.map(l => `<p><span>${l.n} × ${esc(bySku(l.sku).name)}${l.opt ? `, ${esc(l.opt)}` : ""}</span><span>${bySku(l.sku).price == null ? "Price to be confirmed" : eur(l.n * bySku(l.sku).price)}</span></p>`).join("")}<hr style="border:0;border-top:1px solid var(--line)"><div id="tot">${totals(m)}</div></div></div></div></div></section>`;
   const fm = $("#pay");
   fm.oninput = e => { const w = e.target.closest('.field'); if (w) { w.classList.remove('bad'); $('.err', w).hidden = true; e.target.removeAttribute('aria-invalid'); } form[e.target.name] = e.target.value; if (e.target.name === "ship") $("#tot").innerHTML = totals(form.ship); };
   fm.onsubmit = e => {
@@ -175,7 +178,7 @@ document.addEventListener("keydown", e => {
 $("#q").oninput = e => {
   const w = e.target.value.trim().toLowerCase().split(/\s+/).filter(Boolean), b = $("#hints"); if (!w.length) return b.hidden = true;
   const r = PRODUCTS.filter(p => w.every(x => hay(p).includes(x))).slice(0, 5); b.hidden = false;
-  b.innerHTML = r.length ? r.map(p => `<a href="#item-${p.slug}"><span class="pic">${picture(p)}</span><span>${esc(p.name)}</span><span>${eur(p.price)}</span></a>`).join("") : "<p>No match. Try “watch”, “grey” or “black tie”.</p>";
+  b.innerHTML = r.length ? r.map(p => `<a href="#item-${p.slug}"><span class="pic">${picture(p)}</span><span>${esc(p.name)}</span><span>${priceText(p.price)}</span></a>`).join("") : "<p>No match. Try “watch”, “grey” or “black tie”.</p>";
 };
 $("#hints").onclick = () => { $("#hints").hidden = true; $("#q").value = ""; };
 document.addEventListener("pointerdown", e => { if (!e.target.closest("#find")) $("#hints").hidden = true; });
