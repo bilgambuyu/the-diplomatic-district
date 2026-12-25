@@ -54,3 +54,7 @@ Customers can register, sign in, log out, reset a password, add a profile photo 
 - **Real accounts**: follow `supabase/SETUP.md`. Prices and totals are then calculated in the database, and customers can only reach their own orders.
 
 `js/accounts.js` talks to the account service, `js/account-pages.js` draws the pages, `supabase/schema.sql` holds the database and its rules.
+
+## Motion
+
+Animations live in `js/motion.js` and the last part of `css/store.css`. Keep them short, never looping, and off when the device asks for less motion.

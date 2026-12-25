@@ -34,7 +34,7 @@ function add(sku, n = 1, opt = "", quiet) {
   const p = bySku(sku); if (p.sizes && !opt) return askSize(p);
   const l = bag.find(x => x.sku === sku && x.opt === opt);
   l ? l.n = Math.min(20, l.n + n) : bag.push({ sku, n, opt });
-  sync(); if (!quiet) toast("Added to your bag", "View bag", openBag);
+  sync(); if (!quiet) Motion.toBag(sku); if (!quiet) toast("Added to your bag", "View bag", openBag);
 }
 function askSize(p) {
   sheet.className = "sheet"; sheet.innerHTML = `<header><h2>Choose your size</h2><button class="ico" data-shut aria-label="Close">${X}</button></header><div class="line"><div class="pic">${picture(p, "", "84px")}</div><div><h3>${esc(p.name)}</h3><p>${priceText(p.price)}</p></div></div>${sizeBtns(p, "data-size")}<p class="small">${["shoes", "suits"].includes(p.cat) ? "EU sizes." : ""} Sizes are samples until stock is confirmed.</p>`;
@@ -53,13 +53,14 @@ function sync() {
 }
 const totals = m => `<p><span>Items</span><span>${eur(subtotal())}</span></p><p><span>Delivery</span><span>${ship(m) ? eur(ship(m)) : "Free"}</span></p><p class="tot"><span>Total</span><span>${eur(subtotal() + ship(m))}</span></p>`;
 function drawBag() {
+  const was = $(".meter i", bagD)?.style.width;
   const left = SAMPLE_DELIVERY.freeFrom - subtotal(), top = $(".lines", bagD)?.scrollTop || 0;
   bagD.innerHTML = `<header><h2 id="bagT">Your bag</h2><button class="ico" data-shut aria-label="Close bag">${X}</button></header>` + (!bag.length
     ? `<div class="empty"><p>Your bag is empty.</p><a class="btn" href="#shop" data-shut>Shop all</a></div>`
     : `<p>${left > 0 ? `Add ${eur(left)} more for free delivery` : "Delivery is free on this order"}</p><div class="meter"><i style="width:${Math.min(100, subtotal() / SAMPLE_DELIVERY.freeFrom * 100)}%"></i></div>
 <div class="lines">${bag.map((l, i) => { const p = bySku(l.sku); return `<div class="line"><a class="pic" href="#item-${p.slug}" data-shut tabindex="-1" aria-hidden="true">${picture(p, "", "84px")}</a><div><h3>${esc(p.name)}</h3>${l.opt ? `<p class="small">Size ${esc(l.opt)}</p>` : ""}<div class="qty"><button data-n="${i}" data-d="-1" aria-label="One fewer ${esc(p.name)}">−</button><span aria-live="polite">${l.n}</span><button data-n="${i}" data-d="1" aria-label="One more ${esc(p.name)}">+</button></div></div><div class="end"><b>${eur(p.price * l.n)}</b><button class="rm" data-rm="${i}" aria-label="Remove ${esc(p.name)}">Remove</button></div></div>`; }).join("")}</div>
 <div class="sum">${totals()}<a class="btn br" href="#checkout" data-shut>Go to checkout</a></div>`);
-  const ls = $(".lines", bagD); if (ls) ls.scrollTop = top;
+  const ls = $(".lines", bagD); if (ls) ls.scrollTop = top; Motion.meter($(".meter i", bagD), was);
 }
 function openBag() { drawBag(); if (!bagD.open) bagD.showModal(); }
 
@@ -68,7 +69,7 @@ function drawHero() {
   const p = bySku(tryOn);
   $("#swatches").innerHTML = inCat("ties").map(t => `<button data-try="${t.sku}" aria-pressed="${t.sku === tryOn}" aria-label="${esc(t.name)}">${picture(t, "", "58px")}</button>`).join("");
   $("#heroBuy").innerHTML = `<p>${esc(p.name)}, ${priceText(p.price)}</p><div><button class="btn" data-add="${p.sku}">Add this set</button><a class="btn alt" href="#shop">Shop everything</a></div>`;
-  $("#bust").innerHTML = `<a href="#item-${p.slug}">${picture(p, p.name, "(max-width:700px) 100vw, 600px", true)}</a>`;
+  Motion.hero($("#bust"), `<a href="#item-${p.slug}">${picture(p, p.name, "(max-width:700px) 100vw, 600px", true)}</a>`);
 }
 const wearList = c => `<ul class="wear">${c.wear.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ul>`;
 const rail = (title, href, link, list, cls = "") => `<section class="sec ${cls}"><div class="wrap"><div class="head"><h2>${title}</h2>${href ? `<a href="${href}">${link}</a>` : ""}</div><div class="rail" tabindex="0" role="group" aria-label="${title}">${list.map(card).join("")}</div></div></section>`;
@@ -82,7 +83,7 @@ const homeList = (() => { let l; return () => l ||= (() => {
 })(); })();
 const moreHtml = () => home.n < homeList().length ? `<button class="btn alt" data-more>Show more products</button>` : `<a class="btn alt" href="#shop">Filter and sort all products</a>`;
 function showMore() {
-  const from = home.n; home.n += STEP; $("#homeGrid").insertAdjacentHTML("beforeend", homeList().slice(from, home.n).map(card).join("")); $("#homeMore").innerHTML = moreHtml();
+  const from = home.n; home.n += STEP; $("#homeGrid").insertAdjacentHTML("beforeend", homeList().slice(from, home.n).map(card).join("")); $("#homeMore").innerHTML = moreHtml(); Motion.rise($$("#homeGrid>*").slice(from));
   $(`#homeGrid>:nth-child(${from + 1}) h3 a`)?.focus({ preventScroll: true });
 }
 function home(back) {
@@ -114,7 +115,7 @@ function shop(cat, codeId) {
     const t = `${r.length} item${r.length === 1 ? "" : "s"}`, on = [...["cat", "colour", "code"].flatMap(k => filt[k].map(v => [k, v, k === "colour" ? v : (k === "cat" ? CATEGORIES : CODES).find(x => x.id === v).name])), ...(filt.max ? [["max", filt.max, `Up to €${filt.max}`]] : [])];
     $("#count").textContent = t; $("#showN").textContent = `Show ${t}`; $("#filterBtn").textContent = on.length ? `Filters (${on.length})` : "Filters";
     $("#active").innerHTML = on.length ? on.map(([k, v, n]) => `<button data-off="${k}" data-v="${v}" aria-label="Remove filter ${n}">${n} ${X}</button>`).join("") + `<button class="plain" data-clear>Clear all</button>` : "";
-    $("#results").innerHTML = r.length ? `<div class="grid">${r.map(card).join("")}</div>` : `<div class="empty"><p>${base.length ? "Nothing matches all of those filters." : "We couldn’t find that. Try a simpler word, or start here:"}</p>${base.length ? `<button class="btn" data-clear>Clear filters</button>` : `<div class="chips">${CATEGORIES.map(x => `<a href="#shop-${x.id}">${x.name}</a>`).join("")}</div>`}</div>`;
+    Motion.shuffle($("#results"), () => { $("#results").innerHTML = r.length ? `<div class="grid">${r.map(card).join("")}</div>` : `<div class="empty"><p>${base.length ? "Nothing matches all of those filters." : "We couldn’t find that. Try a simpler word, or start here:"}</p>${base.length ? `<button class="btn" data-clear>Clear filters</button>` : `<div class="chips">${CATEGORIES.map(x => `<a href="#shop-${x.id}">${x.name}</a>`).join("")}</div>`}</div>`; });
   };
   shop.run = run;
   $("#filters").onsubmit = e => e.preventDefault();
@@ -147,7 +148,7 @@ ${p.sizes ? `<div id="sizes"><p class="lab"><b>Size</b> <span class="small">${["
 function buyNow() {
   const p = PRODUCTS.find(x => "item-" + x.slug === now);
   if (p.sizes && !sel.opt) { $("#sizeErr").hidden = false; $("#sizes").scrollIntoView({ block: "center" }); return $("#sizes button").focus({ preventScroll: true }); }
-  add(p.sku, sel.qty, sel.opt, true); openBag();
+  add(p.sku, sel.qty, sel.opt, true); openBag(); Motion.line($$(".line", bagD)[bag.findIndex(l => l.sku === p.sku && l.opt === sel.opt)]);
 }
 
 const savedPage = () => { const s = saved.map(bySku); view.innerHTML = `<section class="sec"><div class="wrap"><h1>Saved items</h1><h2 class="sr">Products</h2>${s.length ? `<div class="grid top">${s.map(card).join("")}</div>` : `<div class="empty"><p>Tap the heart on anything you want to come back to.</p><a class="btn" href="#shop">Shop all</a></div>`}</div></section>`; };
@@ -233,6 +234,7 @@ function route() {
   const t = $("h1", view); document.title = h === "home" || !t ? "The Diplomatic District" : `${t.textContent}, The Diplomatic District`;
   $(".jump [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
   if (changed && !first) { scrollTo(0, back?.y || 0); focusTitle(); }
+  if (changed) Motion.scan(view);
   $(".top").classList.remove("away"); requestAnimationFrame(() => { route.busy = false; });
 }
 
@@ -240,7 +242,7 @@ function route() {
 const menu = o => { $("#cats").classList.toggle("open", o); $("#menuBtn").setAttribute("aria-expanded", o); $("#menuBtn").setAttribute("aria-label", o ? "Close menu" : "Open menu"); };
 const closeAll = () => { menu(false); $("#hints").hidden = true; if (bagD.open) bagD.close(); if (sheet.open) sheet.close(); };
 sheet.addEventListener("close", () => { const f = $("#filters", sheet); if (f) $("#side")?.append(f); sheet.replaceChildren(); });
-for (const d of [bagD, sheet]) d.addEventListener("click", e => { if (e.target === d) d.close(); });
+for (const d of [bagD, sheet]) d.addEventListener("click", e => { if (e.target === d) Motion.shut(d); }), d.addEventListener("cancel", e => { if (e.cancelable) { e.preventDefault(); Motion.shut(d); } });
 $("#bagBtn").onclick = openBag; $("#menuBtn").onclick = e => menu(e.currentTarget.getAttribute("aria-expanded") !== "true");
 small.addEventListener("change", () => { menu(false); if (sheet.open && sheet.className === "side") sheet.close(); });
 
@@ -250,9 +252,9 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-add],[data-save],[data-try],[data-shut],[data-n],[data-rm],[data-opt],[data-size],[data-q],[data-buy],[data-zoom],[data-undo],[data-off],[data-clear],[data-more]"); if (!t) return; const d = t.dataset;
   if (d.add) add(d.add);
   else if ("more" in d) showMore();
-  else if (d.save) { const on = !saved.includes(d.save); saved = on ? [...saved, d.save] : saved.filter(x => x !== d.save); sync(); if (now === "saved") savedPage(); on ? toast("Saved", "View saved", () => { forward = true; location.hash = "saved"; }) : toast("Removed from saved"); }
-  else if (d.try) { tryOn = d.try; drawHero(); $(`[data-try="${tryOn}"]`).focus({ preventScroll: true }); }
-  else if ("shut" in d) t.closest("dialog")?.close();
+  else if (d.save) { const on = !saved.includes(d.save); saved = on ? [...saved, d.save] : saved.filter(x => x !== d.save); sync(); if (on) { Motion.pop($("svg", t), 1.4); Motion.pop($("#savedA svg"), 1.25); } if (now === "saved") savedPage(); on ? toast("Saved", "View saved", () => { forward = true; location.hash = "saved"; }) : toast("Removed from saved"); }
+  else if (d.try) { tryOn = d.try; drawHero(); const b = $(`[data-try="${tryOn}"]`); b.focus({ preventScroll: true }); Motion.pop(b, 1.12); Motion.rise([$("#heroBuy p")], 0, 0, 10); }
+  else if ("shut" in d) { const w = t.closest("dialog"); if (w) t.matches("a") ? w.close() : Motion.shut(w); }
   else if (d.n) { const i = +d.n, l = bag[i]; if (l.n + +d.d < 1) return drop(i); l.n = Math.min(20, l.n + +d.d); sync(); $(`[data-n="${i}"][data-d="${d.d}"]`, bagD)?.focus(); }
   else if (d.rm) drop(+d.rm);
   else if (d.size) { const s = sheet.dataset.sku; sheet.close(); add(s, 1, d.size); }
@@ -282,7 +284,7 @@ $("#find").onsubmit = e => { e.preventDefault(); const q = $("#q").value.trim();
 let lastY = 0;
 addEventListener("scroll", () => { const y = scrollY; if (Math.abs(y - lastY) < 8) return; $(".top").classList.toggle("away", small.matches && y > lastY && y > 160 && !$("#cats").classList.contains("open") && document.activeElement !== $("#q")); lastY = y; }, { passive: true });
 
-addEventListener("hashchange", route);
+addEventListener("hashchange", () => Motion.page(route));
 const pages = accountPages(S);
 Accounts.changed = () => { if (Accounts.user) S.signedIn(); else S.signedOut(); if (now) route(); };
 const start = async s => { if (s?.form) form = s.form; if (s?.tryOn && bySku(s.tryOn)) tryOn = s.tryOn; drawHero(); let land = null; try { land = await Accounts.init(); } catch {} if (Accounts.user) S.signedIn(); else { drawUser(); sync(); }
