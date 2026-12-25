@@ -1,6 +1,6 @@
 # The Diplomatic District
 
-Online shop for formalwear: tie sets, pocket squares, scarves, watches and glasses, for people who work in international organizations, permanent missions and embassies.
+Online shop for formalwear: tie sets, shoes, shirts, watches, scarves, glasses and accessories, for people who work in international organizations, permanent missions and embassies.
 
 **Status: preview.** Prices, delivery terms and product details are samples. The checkout is a trial and takes no orders or payments.
 
@@ -29,13 +29,13 @@ The product photos are for this preview. Confirm that the shop has permission to
 
 ## Add a product photo
 
-Put the files in `img/products/` and list them on the product in `js/products.js`:
+Save each photo as WebP in two square sizes, `TDD-101.webp` (1000 px) and `TDD-101-s.webp` (480 px), in `img/products/`. List the large one on the product in `js/products.js`:
 
-    photos: ["img/products/TDD-101.jpg", "img/products/TDD-101-close.jpg"]
+    photos: ["img/products/TDD-101.webp"]
 
 ## Before launch
 
-- Confirm product details and set real prices
+- Confirm product details, and set real prices and sizes
 - Add product photos that the shop has the right to use
 - Fill in `maker` and `responsible` for every product
 - Connect payment, order emails and the withdrawal form
