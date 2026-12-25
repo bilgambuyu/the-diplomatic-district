@@ -170,3 +170,13 @@ h1:focus{outline:0;box-shadow:none}.sub{font-size:20px}.lab{margin-bottom:8px}.l
 @media(max-width:380px){.logo img{width:134px}.bar{gap:4px 0}}
 @media(max-width:700px){.bar{gap:4px 2px}.logo img{width:min(200px,calc(100vw - 200px))}}
 @media(max-height:480px) and (orientation:landscape){.logo img{width:180px}}
+
+/* profile */
+[hidden].only,.out[hidden]{display:none!important}
+.hi{display:flex;justify-content:space-between;align-items:center;gap:16px}.hi .btn{flex:none;padding-inline:18px}.over>div>form{margin-top:14px}
+.photo{display:flex;align-items:center;gap:20px}.photo>div:last-of-type{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}.photo p{flex-basis:100%}
+.face{flex:none;width:96px;height:96px;border-radius:50%;overflow:hidden;background:var(--navy);color:var(--brass);display:grid;place-items:center;font:600 32px Poppins,sans-serif}.face img{width:100%;height:100%;object-fit:cover}
+#userA img{width:32px;height:32px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--brass)}#userA.pic::after{display:none}
+.out{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}footer .out{display:flex;align-items:center;min-height:44px}footer .out:hover{text-decoration:underline}
+@media(max-width:1023px){.cats .out{font-size:18px;min-height:52px;align-items:center;border-bottom:1px solid #2b3d78}}
+.box+.over{margin-top:24px}.cats .out{font-weight:500}

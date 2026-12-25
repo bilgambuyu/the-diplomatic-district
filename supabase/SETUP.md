@@ -7,7 +7,7 @@ You need a free account at https://supabase.com. It takes about 20 minutes.
 1. **Create a project.** Choose an EU region (Frankfurt, for example), because you will hold customers' names and addresses. Keep the database password private.
 2. **Create the tables.** Open SQL Editor, paste all of `supabase/schema.sql`, press Run. Then do the same with `supabase/products.sql`.
 3. **Set the web address.** Under Authentication, URL Configuration, put the shop's address in Site URL and add the same address to Redirect URLs.
-4. **Keep email confirmation on.** Under Authentication, in the Email sign-in settings, leave "Confirm email" on. Past guest orders are attached to an account only once its email is confirmed. Set the minimum password length to 10.
+4. **Keep email confirmation on.** Under Authentication, in the Email sign-in settings, leave "Confirm email" on. Customers must confirm it before they can sign in and order. Set the minimum password length to 10.
 5. **Connect an email sender.** Supabase's built-in sender is only for trying things out. Before opening, add your own SMTP sender in the Authentication email settings.
 6. **Connect the shop.** Copy the project URL and the *publishable* (or *anon*) key into `js/config.js`. That key is meant to be public. **Never** use the secret or `service_role` key: it opens every customer's data.
 7. **Try it.** Register, confirm the email, place an order, find it under Your orders, then sign out and track it.

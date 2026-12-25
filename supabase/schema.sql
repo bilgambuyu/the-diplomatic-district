@@ -22,11 +22,13 @@ insert into public.shop_settings default values;
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   full_name text not null default '',
-  organization text not null default '',
+  phone text not null default '',
+  -- a small square picture, already shrunk by the shop
+  photo text not null default '' check (photo = '' or (length(photo) <= 150000 and photo ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+=*$')),
   street text not null default '',
   zip text not null default '',
   city text not null default '',
-  country text not null default '',
+  country text not null default 'Austria',
   saved text[] not null default '{}'
 );
 
@@ -37,7 +39,7 @@ create table public.orders (
   user_id uuid references auth.users (id) on delete set null,
   email text not null,
   full_name text not null,
-  organization text not null default '',
+  phone text not null default '',
   street text not null,
   zip text not null,
   city text not null,
@@ -99,8 +101,7 @@ create trigger order_status after insert or update of status on public.orders fo
 
 create function public.new_profile() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.profiles (id, full_name, organization)
-  values (new.id, left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 120), left(coalesce(new.raw_user_meta_data ->> 'organization', ''), 160));
+  insert into public.profiles (id, full_name) values (new.id, left(coalesce(new.raw_user_meta_data ->> 'full_name', ''), 120));
   return new;
 end $$;
 create trigger on_signup after insert on auth.users for each row execute function public.new_profile();
@@ -113,7 +114,7 @@ create function public.order_json(o public.orders, with_address boolean) returns
     'delivered_at', o.delivered_at, 'withdrawn_at', o.withdrawn_at,
     'items', (select coalesce(jsonb_agg(jsonb_build_object('sku', i.sku, 'name', i.name, 'size', i.size, 'qty', i.qty, 'price_cents', i.price_cents) order by i.id), '[]') from public.order_items i where i.order_id = o.id),
     'events', (select coalesce(jsonb_agg(jsonb_build_object('status', e.status, 'at', e.at) order by e.id), '[]') from public.order_events e where e.order_id = o.id)
-  ) || case when with_address then jsonb_build_object('email', o.email, 'full_name', o.full_name, 'organization', o.organization, 'street', o.street, 'zip', o.zip, 'city', o.city, 'country', o.country) else '{}' end
+  ) || case when with_address then jsonb_build_object('email', o.email, 'full_name', o.full_name, 'phone', o.phone, 'street', o.street, 'zip', o.zip, 'city', o.city, 'country', o.country) else '{}' end
 $$;
 
 create function public.my_profile() returns jsonb language sql stable security definer set search_path = '' as $$
@@ -124,7 +125,7 @@ create function public.save_profile(p jsonb) returns void language plpgsql secur
 begin
   if auth.uid() is null then raise exception 'sign_in'; end if;
   update public.profiles set
-    full_name = left(coalesce(p ->> 'full_name', full_name), 120), organization = left(coalesce(p ->> 'organization', organization), 160),
+    full_name = left(coalesce(p ->> 'full_name', full_name), 120), phone = left(coalesce(p ->> 'phone', phone), 40), photo = coalesce(p ->> 'photo', photo),
     street = left(coalesce(p ->> 'street', street), 200), zip = left(coalesce(p ->> 'zip', zip), 20),
     city = left(coalesce(p ->> 'city', city), 100), country = left(coalesce(p ->> 'country', country), 80)
   where id = auth.uid();
@@ -145,8 +146,9 @@ create function public.place_order(p_key uuid, p_items jsonb, p_contact jsonb, p
 declare
   o public.orders; l jsonb; pr public.products; st public.shop_settings; q int; sz text; sum_cents int := 0; ship int; num text := ''; b bytea; f text;
 begin
+  if auth.uid() is null then raise exception 'sign_in'; end if;
   if p_key is null then raise exception 'invalid'; end if;
-  select * into o from public.orders where request_key = p_key;
+  select * into o from public.orders where request_key = p_key and user_id = auth.uid();
   if found then return jsonb_build_object('number', o.number, 'total_cents', o.total_cents); end if;
   if p_ship is null or p_ship not in ('standard', 'express') or jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) not between 1 and 30 then raise exception 'invalid'; end if;
   foreach f in array array['email', 'full_name', 'street', 'zip', 'city', 'country'] loop
@@ -156,8 +158,8 @@ begin
   b := decode(replace(gen_random_uuid()::text, '-', ''), 'hex');
   for q in 0..9 loop num := num || substr('23456789ABCDEFGHJKMNPQRSTUVWXYZ', get_byte(b, case when q < 6 then q else q + 3 end) % 31 + 1, 1); end loop;
   num := 'DD-' || substr(num, 1, 5) || '-' || substr(num, 6);
-  insert into public.orders (number, request_key, user_id, email, full_name, organization, street, zip, city, country, ship_method, items_cents, ship_cents, total_cents)
-  values (num, p_key, auth.uid(), lower(trim(p_contact ->> 'email')), trim(p_contact ->> 'full_name'), left(coalesce(p_contact ->> 'organization', ''), 160), trim(p_contact ->> 'street'), trim(p_contact ->> 'zip'), trim(p_contact ->> 'city'), trim(p_contact ->> 'country'), p_ship, 0, 0, 0) returning * into o;
+  insert into public.orders (number, request_key, user_id, email, full_name, phone, street, zip, city, country, ship_method, items_cents, ship_cents, total_cents)
+  values (num, p_key, auth.uid(), lower(trim(p_contact ->> 'email')), trim(p_contact ->> 'full_name'), left(trim(coalesce(p_contact ->> 'phone', '')), 40), trim(p_contact ->> 'street'), trim(p_contact ->> 'zip'), trim(p_contact ->> 'city'), trim(p_contact ->> 'country'), p_ship, 0, 0, 0) returning * into o;
   for l in select * from jsonb_array_elements(p_items) loop
     select * into pr from public.products where sku = l ->> 'sku' and active;
     if not found then raise exception 'unavailable'; end if;
@@ -174,12 +176,12 @@ begin
   update public.orders set items_cents = sum_cents, ship_cents = ship, total_cents = sum_cents + ship where id = o.id returning * into o;
   return jsonb_build_object('number', o.number, 'total_cents', o.total_cents);
 exception when unique_violation then
-  select * into o from public.orders where request_key = p_key;
+  select * into o from public.orders where request_key = p_key and user_id = auth.uid();
   if found then return jsonb_build_object('number', o.number, 'total_cents', o.total_cents); end if;
   raise;
 end $$;
 
--- For guests. Needs both the order number and the email, and leaves out the address.
+-- Works without signing in. Needs both the order number and the email, and leaves out the address.
 create function public.track_order(p_number text, p_email text) returns jsonb language sql stable security definer set search_path = '' as $$
   select public.order_json(o, false) from public.orders o where o.number = upper(trim(p_number)) and o.email = lower(trim(p_email))
 $$;
@@ -202,7 +204,7 @@ begin
   return o.withdrawn_at;
 end $$;
 
--- Guest orders join an account once its email address is confirmed.
+-- Orders without a login (for example after an account was deleted) join an account once its email is confirmed.
 create function public.claim_orders() returns int language plpgsql security definer set search_path = '' as $$
 declare n int;
 begin
@@ -219,5 +221,5 @@ begin
 end $$;
 
 revoke execute on all functions in schema public from public, anon, authenticated;
-grant execute on function public.place_order(uuid, jsonb, jsonb, text), public.track_order(text, text), public.request_withdrawal(text, text) to anon, authenticated;
-grant execute on function public.my_profile(), public.save_profile(jsonb), public.save_saved(text[]), public.my_orders(), public.cancel_order(text), public.claim_orders(), public.delete_my_account() to authenticated;
+grant execute on function public.track_order(text, text), public.request_withdrawal(text, text) to anon, authenticated;
+grant execute on function public.place_order(uuid, jsonb, jsonb, text), public.my_profile(), public.save_profile(jsonb), public.save_saved(text[]), public.my_orders(), public.cancel_order(text), public.claim_orders(), public.delete_my_account() to authenticated;

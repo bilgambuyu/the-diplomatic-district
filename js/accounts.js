@@ -32,7 +32,7 @@ const Accounts = (() => {
         if (q.has("reset") || back || q.has("error")) history.replaceState(null, "", location.pathname + location.hash);
         return reset ? (api.user ? "new-password" : "link-expired") : back || q.has("error") ? (api.user ? "welcome" : "link-expired") : null;
       },
-      async signUp({ email, password, full_name, organization }) { const d = await auth(db.auth.signUp({ email, password, options: { data: { full_name, organization }, emailRedirectTo: here() } })); if (d.session) await enter(d.session); return { confirm: !d.session }; },
+      async signUp({ email, password, full_name }) { const d = await auth(db.auth.signUp({ email, password, options: { data: { full_name }, emailRedirectTo: here() } })); if (d.session) await enter(d.session); return { confirm: !d.session }; },
       async signIn(email, password) { const d = await auth(db.auth.signInWithPassword({ email, password })); await enter(d.session); },
       async signOut() { await db.auth.signOut({ scope: "local" }); await enter(null); },
       resend: email => auth(db.auth.resend({ type: "signup", email, options: { emailRedirectTo: here() } })),
@@ -61,7 +61,7 @@ const Accounts = (() => {
   const step = (o, s) => { o.status = s; o.events.push({ status: s, at: new Date().toISOString() }); if (s === "delivered") o.delivered_at = new Date().toISOString(); };
   return Object.assign(api, {
     async init() { const d = read(); if (d.who && d.people[d.who]) enter(d.who); return null; },
-    async signUp({ email, full_name, organization }) { email = mail(email); const d = read(); if (d.people[email]) throw fail("exists"); d.people[email] = { full_name, organization, street: "", zip: "", city: "", country: "", saved: [] }; write(d); enter(email); return { confirm: false }; },
+    async signUp({ email, full_name }) { email = mail(email); const d = read(); if (d.people[email]) throw fail("exists"); d.people[email] = { full_name, phone: "", photo: "", street: "", zip: "", city: "", country: "Austria", saved: [] }; write(d); enter(email); return { confirm: false }; },
     async signIn(email) { email = mail(email); if (!read().people[email]) throw fail("no_preview"); enter(email); },
     async signOut() { enter(null); },
     async resend() {}, async forgot() {}, async setPassword() {},
@@ -69,6 +69,7 @@ const Accounts = (() => {
     async saveSaved(s) { const d = read(); d.people[api.user.id].saved = s; write(d); api.profile.saved = s; },
     async orders() { return read().orders.filter(o => o.owner === api.user?.id).reverse(); },
     async place(key, items, contact, ship) {
+      if (!api.user) throw fail("sign_in");
       const d = read(), had = d.orders.find(o => o.key === key); if (had) return had;
       const abc = "23456789ABCDEFGHJKMNPQRSTUVWXYZ", r = [...crypto.getRandomValues(new Uint8Array(10))].map(x => abc[x % 31]).join("");
       const lines = items.map(i => { const p = PRODUCTS.find(x => x.sku === i.sku); return { sku: p.sku, name: p.name, size: i.size, qty: i.qty, price_cents: Math.round(p.price * 100) }; });

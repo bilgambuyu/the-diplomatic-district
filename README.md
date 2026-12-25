@@ -48,7 +48,7 @@ Navy `#12204A`, brass `#E9B24A`
 
 ## Customer accounts
 
-Customers can register, sign in, reset a password, save their address and favourites, order (with or without an account), see past orders, track, reorder, cancel, withdraw and delete their account.
+Customers can register, sign in, log out, reset a password, add a profile photo and phone number, save their address and favourites, order (an account is required), see past orders, track, reorder, cancel, withdraw and delete their account.
 
 - **Preview mode** (now): `js/config.js` is empty, so accounts and orders stay in one browser. No password is stored.
 - **Real accounts**: follow `supabase/SETUP.md`. Prices and totals are then calculated in the database, and customers can only reach their own orders.
