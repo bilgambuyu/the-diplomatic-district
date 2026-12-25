@@ -5,10 +5,11 @@ const eur = n => new Intl.NumberFormat("en-IE", { style: "currency", currency: "
 const bySku = s => PRODUCTS.find(p => p.sku === s), view = $("#view"), hero = $("#hero");
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-let bag = load("tdd-bag", []).filter(l => bySku(l.sku)), saved = load("tdd-saved", []).filter(bySku);
-let code = "lounge", tryOn = "TDD-103", filt = { q: "", colour: [], code: [], max: 0, sort: "new" };
-let form = {}, sel = { qty: 1, opt: "", close: false }, lastFocus;
+let bag = load("tdd-bag", []).filter(l => bySku(l.sku)).map(l => bySku(l.sku).options ? l : { ...l, opt: "" }), saved = load("tdd-saved", []).filter(bySku);
+let code = "lounge", tryOn = "TDD-102", filt = { q: "", colour: [], code: [], max: 0, sort: "new" };
+let form = {}, sel = { qty: 1, opt: "" }, lastFocus;
 
+const picture = (p, alt = "") => `<img src="${p.photos[0]}" alt="${esc(alt)}" width="600" height="600" loading="lazy">`;
 const heart = `<svg viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 8.800A4.600 4.600 0 0 1 12 6.300a4.600 4.600 0 0 1 8.500 2.500C20.500 15 12 20 12 20z"/></svg>`;
 const card = p => `<article class="card"><a class="pic" href="#item-${p.slug}" tabindex="-1" aria-hidden="true">${picture(p)}</a>
 <button class="heart" data-save="${p.sku}" aria-pressed="${saved.includes(p.sku)}" aria-label="Save ${esc(p.name)}">${heart}</button>
@@ -39,7 +40,7 @@ function drawBag() {
   $("#bag").innerHTML = `<header><h2 id="bagT">Your bag</h2><button class="ico" data-close aria-label="Close bag"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>` + (!bag.length
     ? `<div class="empty"><p>Your bag is empty.</p><a class="btn" href="#shop" data-close>Shop all</a></div>`
     : `<p>${left > 0 ? `Add ${eur(left)} more for free delivery` : "Delivery is free on this order"}</p><div class="meter"><i style="width:${Math.min(100, subtotal() / SAMPLE_DELIVERY.freeFrom * 100)}%"></i></div>
-<div class="lines">${bag.map((l, i) => { const p = bySku(l.sku); return `<div class="line"><div class="pic">${picture(p, false, l.opt)}</div><div><h3>${esc(p.name)}</h3>${l.opt ? `<p class="small">${esc(l.opt)}</p>` : ""}<div class="qty"><button data-n="${i}" data-d="-1" aria-label="One fewer">−</button><span>${l.n}</span><button data-n="${i}" data-d="1" aria-label="One more">+</button></div></div><div><b>${eur(p.price * l.n)}</b><br><button class="rm" data-rm="${i}">Remove</button></div></div>`; }).join("")}</div>
+<div class="lines">${bag.map((l, i) => { const p = bySku(l.sku); return `<div class="line"><div class="pic">${picture(p)}</div><div><h3>${esc(p.name)}</h3>${l.opt ? `<p class="small">${esc(l.opt)}</p>` : ""}<div class="qty"><button data-n="${i}" data-d="-1" aria-label="One fewer">−</button><span>${l.n}</span><button data-n="${i}" data-d="1" aria-label="One more">+</button></div></div><div><b>${eur(p.price * l.n)}</b><br><button class="rm" data-rm="${i}">Remove</button></div></div>`; }).join("")}</div>
 <div class="sum">${totals()}<a class="btn br" href="#checkout" data-close>Go to checkout</a></div>`);
 }
 function openBag(o) {
@@ -50,10 +51,10 @@ function openBag(o) {
 
 /* hero */
 function drawHero() {
-  const ties = PRODUCTS.filter(p => p.art.kind === "tie"), p = bySku(tryOn);
-  $("#swatches").innerHTML = ties.map(t => { const [id, d] = pattern(t.art.pat, t.art.c, .9); return `<button data-try="${t.sku}" aria-pressed="${t.sku === tryOn}" aria-label="${esc(t.name)}"><svg viewBox="0 0 58 58"><defs>${d}</defs><rect width="58" height="58" fill="url(#${id})"/></svg></button>`; }).join("");
+  const ties = PRODUCTS.filter(p => p.cat === "ties"), p = bySku(tryOn);
+  $("#swatches").innerHTML = ties.map(t => `<button data-try="${t.sku}" aria-pressed="${t.sku === tryOn}" aria-label="${esc(t.name)}"><img src="${t.photos[0]}" alt=""></button>`).join("");
   $("#heroBuy").innerHTML = `<p>${esc(p.name)}, ${eur(p.price)}</p><div><button class="btn" data-add="${p.sku}">Add this set</button><a class="btn alt" href="#shop">Shop everything</a></div>`;
-  $("#bust").innerHTML = bustSvg(p.art);
+  $("#bust").innerHTML = picture(p, p.name).replace(` loading="lazy"`, "");
 }
 
 /* pages */
@@ -64,7 +65,7 @@ function inviteHtml() {
 <div><h2>What does the invitation say?</h2><div class="chips" role="group" aria-label="Dress code">${CODES.map(x => `<button data-code="${x.id}" aria-pressed="${x.id === code}">${x.name}</button>`).join("")}</div><p>${c.means}</p>${wearList(c)}<a class="btn br" href="#for-${c.id}">See what suits this card</a></div></div>`;
 }
 function home() {
-  const tile = c => { const p = PRODUCTS.find(x => x.cat === c.id && x.sku !== "TDD-101") || PRODUCTS.find(x => x.cat === c.id); return `<a class="tile" href="#shop-${c.id}" style="background:${c.tile};color:${c.ink}"><b>${c.name}</b><small>${c.note}</small><span class="pic">${c.soon ? drawSoon(c.id, c.tile) : picture({ ...p, bg: c.tile })}</span></a>`; };
+  const tile = c => `<a class="tile" href="#shop-${c.id}"><span class="pic">${picture(PRODUCTS.find(p => p.cat === c.id))}</span><b>${c.name}</b><small>${c.note}</small></a>`;
   view.innerHTML = `<section class="sec"><div class="wrap"><div class="head"><h2>Shop by category</h2></div><div class="tiles">${CATEGORIES.map(tile).join("")}</div></div></section>
 <section class="sec invite" id="invite">${inviteHtml()}</section>
 <section class="sec"><div class="wrap"><div class="head"><h2>Tie sets, squares and scarves</h2><a href="#shop">See all</a></div><div class="grid">${PRODUCTS.filter(p => p.cat !== "watches").map(card).join("")}</div></div></section>
@@ -73,7 +74,6 @@ function home() {
 }
 function shop(cat, codeId) {
   const c = CATEGORIES.find(x => x.id === cat), d = CODES.find(x => x.id === codeId);
-  if (c?.soon) { view.innerHTML = `<section class="sec"><div class="wrap prod"><div class="shot" style="background:${c.tile}">${drawSoon(c.id, c.tile)}</div><div class="info"><h1>${c.name}</h1><p>This category opens once the first pieces are chosen. Until then, these are ready to browse.</p><div class="chips">${CATEGORIES.filter(x => !x.soon).map(x => `<a href="#shop-${x.id}">${x.name}</a>`).join("")}</div></div></div></section>`; return; }
   const base = PRODUCTS.filter(p => (!c || p.cat === cat) && (!d || p.codes.includes(codeId)));
   const uniq = k => [...new Set(base.flatMap(p => p[k]))];
   view.innerHTML = `<section class="sec"><div class="wrap"><div class="head"><h1>${c ? c.name : d ? d.name : filt.q ? "Search results" : "Everything in the shop"}</h1></div>${d ? `<p style="margin:-8px 0 22px;max-width:62ch">${d.means}</p>` : ""}
@@ -97,7 +97,7 @@ function item(slug) {
   const p = PRODUCTS.find(x => x.slug === slug); if (!p) return missing();
   const c = CATEGORIES.find(x => x.id === p.cat); if (p.options && !p.options.includes(sel.opt)) sel.opt = p.options[0];
   const more = PRODUCTS.filter(x => x !== p && x.codes.some(y => p.codes.includes(y))).sort((a, b) => (a.cat === p.cat) - (b.cat === p.cat)).slice(0, 4);
-  view.innerHTML = `<section class="sec"><div class="wrap"><p class="crumb"><a href="#shop">Shop</a> / <a href="#shop-${c.id}">${c.name}</a></p><div class="prod"><div><div class="shot">${picture(p, sel.close, sel.opt)}</div><div class="views">${[0, 1].map(v => `<button data-view="${v}" aria-pressed="${+sel.close === v}" aria-label="${v ? "Close-up" : "Full view"}">${picture(p, !!v, sel.opt)}</button>`).join("")}</div>${p.photos ? `<p class="small source" style="margin-top:8px">Image source: <a href="${esc(p.source?.url || "#")}" target="_blank" rel="noopener noreferrer">${esc(p.source?.label || "source listing")}</a></p>` : `<p class="small" style="margin-top:8px">Illustration. Real photos replace it before launch.</p>`}</div>
+  view.innerHTML = `<section class="sec"><div class="wrap"><p class="crumb"><a href="#shop">Shop</a> / <a href="#shop-${c.id}">${c.name}</a></p><div class="prod"><div><div class="shot">${picture(p, p.name)}</div></div>
 <div class="info"><h1>${esc(p.name)}</h1><p class="price">${eur(p.price)}</p><p>${esc(p.line)}</p>
 ${p.options ? `<div><b>Pattern</b><div class="opts" style="margin-top:8px">${p.options.map(o => `<button data-opt="${o}" aria-pressed="${o === sel.opt}">${o}</button>`).join("")}</div></div>` : ""}
 <div class="buy"><div class="qty"><button data-q="-1" aria-label="One fewer">−</button><span id="qn">${sel.qty}</span><button data-q="1" aria-label="One more">+</button></div><button class="btn br" id="addMain">Add to bag</button></div>
@@ -145,7 +145,7 @@ let prev = null;
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || "home"; if (h === "main") return;
   hero.hidden = h !== "home"; $("#cats").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", false);
-  if (h !== prev) { sel = { qty: 1, opt: "", close: false }; if (h !== "search") $("#q").value = ""; if (h !== "search") filt = { ...filt, q: "", colour: [], code: [], max: 0 }; }
+  if (h !== prev) { sel = { qty: 1, opt: "" }; if (h !== "search") $("#q").value = ""; if (h !== "search") filt = { ...filt, q: "", colour: [], code: [], max: 0 }; }
   if (h === "home") home(); else if (h === "shop" || h === "search") shop(); else if (h.startsWith("shop-")) CATEGORIES.some(c => c.id === h.slice(5)) ? shop(h.slice(5)) : missing(); else if (h.startsWith("for-")) CODES.some(c => c.id === h.slice(4)) ? shop(null, h.slice(4)) : missing();
   else if (h.startsWith("item-")) item(h.slice(5)); else if (h === "saved") savedPage(); else if (h === "dress-codes") codesPage(); else if (h === "checkout") checkout(); else if (h === "withdraw") withdraw();
   else if (TEXT[h]) view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>${TEXT[h][0]}</h1>${TEXT[h][1]}</div></section>`; else missing();
@@ -154,7 +154,7 @@ function route() {
 }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-add],[data-save],[data-try],[data-code],[data-close],[data-n],[data-rm],[data-view],[data-opt],[data-q],#clear"); if (!t) return; const d = t.dataset;
+  const t = e.target.closest("[data-add],[data-save],[data-try],[data-code],[data-close],[data-n],[data-rm],[data-opt],[data-q],#clear"); if (!t) return; const d = t.dataset;
   if (d.add) add(d.add);
   else if (d.save) { saved = saved.includes(d.save) ? saved.filter(x => x !== d.save) : [...saved, d.save]; sync(); toast(saved.includes(d.save) ? "Saved" : "Removed from saved"); if (prev === "saved") savedPage(); }
   else if (d.try) { tryOn = d.try; drawHero(); $(`[data-try="${tryOn}"]`).focus(); }
@@ -162,7 +162,6 @@ document.addEventListener("click", e => {
   else if ("close" in d) openBag(false);
   else if (d.n) { const l = bag[d.n]; l.n = Math.min(20, l.n + +d.d); if (l.n < 1) bag.splice(d.n, 1); sync(); if (prev === "checkout") checkout(); }
   else if (d.rm) { bag.splice(d.rm, 1); sync(); if (prev === "checkout") checkout(); }
-  else if (d.view) { sel.close = d.view === "1"; route(); $(`[data-view="${d.view}"]`).focus(); }
   else if (d.opt) { sel.opt = d.opt; route(); $(`[data-opt="${d.opt}"]`).focus(); }
   else if (d.q) { sel.qty = Math.max(1, Math.min(20, sel.qty + +d.q)); $("#qn").textContent = sel.qty; }
   else { filt = { q: "", colour: [], code: [], max: 0, sort: filt.sort }; $("#q").value = ""; route(); }

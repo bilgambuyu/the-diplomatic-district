@@ -2,7 +2,7 @@
 
 Online shop for formalwear: tie sets, pocket squares, scarves, watches and glasses, for people who work in international organizations, permanent missions and embassies.
 
-**Status: preview.** Prices, delivery terms and product pictures are samples. The checkout is a trial and takes no orders or payments.
+**Status: preview.** Prices, delivery terms and product details are samples. The checkout is a trial and takes no orders or payments.
 
 ## Run it
 
@@ -19,14 +19,13 @@ Then open http://localhost:8000. Any static web host can serve this folder.
 | `index.html` | Page frame, header and footer |
 | `css/store.css` | All styles |
 | `js/products.js` | Products, categories, prices, delivery terms and dress codes |
-| `js/art.js` | Drawn product pictures, used until photos are added |
 | `js/store.js` | Pages, search, filters, bag, checkout and withdrawal form |
-| `img/` | Logos used on the site |
+| `img/` | Logos and product photos |
 | `brand/` | Full logo set in SVG and PNG |
 
-## Source attribution
+## Photo rights
 
-The currently pictured catalogue items use locally stored reference images from Temu listings supplied for this preview. Each product page links visibly to its source listing. Confirm that you have permission to use each image and product description before launch; replace them with licensed or original assets where necessary.
+The product photos are for this preview. Confirm that the shop has permission to use each one, or replace it with an original photo, before launch.
 
 ## Add a product photo
 
