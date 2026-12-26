@@ -132,10 +132,6 @@ function shop(cat, codeId) {
 }
 
 /* product */
-const reviewBlock = p => {
-  const rs = p.reviews || [], average = rs.length ? (rs.reduce((s, r) => s + r.rating, 0) / rs.length).toFixed(1) : "—";
-  return `<section class="sec reviews"><div class="wrap"><div class="head"><div><h2>Sample reviews</h2><p class="small">Preview content only — these are not verified customer reviews.</p></div><strong class="review-score">${average}/5 <span aria-label="${average} out of 5 stars">★★★★★</span></strong></div><div class="review-grid">${rs.map(r => `<article class="review"><div class="review-top"><span class="stars" aria-label="${r.rating} out of 5 stars">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span><time>${esc(r.date)}</time></div><h3>${esc(r.title)}</h3><p>${esc(r.text)}</p><p class="small">${esc(r.name)} · Preview reviewer</p></article>`).join("")}</div></div></section>`;
-};
 function item(slug) {
   const p = PRODUCTS.find(x => x.slug === slug); if (!p) return missing();
   const c = CATEGORIES.find(x => x.id === p.cat), used = new Set([p.cat]);
@@ -149,7 +145,7 @@ ${p.sizes ? `<div id="sizes"><p class="lab"><b>Size</b> <span class="small">${["
 <ul class="promise"><li>Standard delivery ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}</li><li>14 days to change your mind</li></ul>
 <h2 class="sub">Details</h2><dl>${p.facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}<dt>Item number</dt><dd>${p.sku}</dd><dt>Manufacturer</dt><dd>${esc(p.maker || "To be added before launch")}</dd><dt>EU contact</dt><dd>${esc(p.responsible || "To be added before launch")}</dd></dl>
 <div><h2 class="sub">Right for</h2><div class="chips">${p.codes.map(x => `<a href="#for-${x}">${CODES.find(y => y.id === x).name}</a>`).join("")}</div></div></div></div></div></section>
-<section class="sec" id="reviews"><div class="wrap"><h2>Reviews</h2><div id="rv"><p class="small" role="status">Loading…</p></div></div></section>${reviewBlock(p)}
+<section class="sec" id="reviews"><div class="wrap"><h2>Customer reviews</h2><div id="rv"><p class="small" role="status">Loading…</p></div></div></section>
 <section class="sec mist"><div class="wrap"><div class="head"><h2>Complete the look</h2></div><div class="grid">${more.map(card).join("")}</div></div></section>${like.length ? rail(`More ${c.name.toLowerCase()}`, `#shop-${c.id}`, "See all", like) : ""}${recent(p.sku)}
 <div class="stick" id="stick"><div><b>${esc(p.name)}</b><span>${priceText(p.price)}</span></div>${buy}</div>`;
   pages.reviews(p); loadStats();
