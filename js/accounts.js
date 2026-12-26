@@ -42,6 +42,19 @@ const Accounts = (() => {
       async saveSaved(s) { api.profile.saved = s; await rpc("save_saved", { p_skus: s }); },
       orders: () => rpc("my_orders"),
       place: (key, items, contact, ship) => rpc("place_order", { p_key: key, p_items: items, p_contact: contact, p_ship: ship }),
+      // Asks the server to start Stripe Checkout for a saved order and returns its address.
+      async createCheckout(orderNumber) {
+        const { data: { session } } = await db.auth.getSession();
+        if (!session) throw fail("sign_in");
+        const r = await fetch(`${SHOP_CONFIG.supabaseUrl}/functions/v1/create-checkout-session`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: SHOP_CONFIG.supabaseKey, Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ order_number: orderNumber, origin: location.origin + location.pathname.replace(/\/$/, "") }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.url) throw fail(d.error === "sign_in" ? "sign_in" : "failed");
+        return d.url;
+      },
       cancel: number => rpc("cancel_order", { p_number: number }),
       async track(number, email) { const o = await rpc("track_order", { p_number: number, p_email: email }); if (!o) throw fail("not_found"); return o; },
       withdraw: (number, email) => rpc("request_withdrawal", { p_number: number, p_email: email }),

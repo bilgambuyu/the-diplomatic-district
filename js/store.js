@@ -175,7 +175,7 @@ function checkout() {
   view.innerHTML = `<section class="sec"><div class="wrap"><h1>Checkout</h1><div class="pay"><details class="box order" ${open ? "open" : ""}><summary><h2>Your order</h2><b id="topTot">${eur(subtotal() + ship(m))}</b></summary>${bag.map((l, i) => { const p = bySku(l.sku); return `<div class="line"><div class="pic">${picture(p, "", "64px")}</div><div><h3>${esc(p.name)}</h3><p class="small">${l.opt ? `Size ${esc(l.opt)}, ` : ""}quantity ${l.n}</p></div><div class="end"><b>${eur(l.n * p.price)}</b><button class="rm" data-rm="${i}" aria-label="Remove ${esc(p.name)}">Remove</button></div></div>`; }).join("")}<div class="sum" id="tot">${totals(m)}</div></details>
 <form id="pay" novalidate><h2 class="sub">Where should it go?</h2>${F.slice(0, 4).join("")}<div class="two">${F[4]}${F[5]}</div>${F[6]}${u ? `<label class="tick" for="f-keep"><input type="checkbox" id="f-keep" checked>Save these details to my account</label>` : ""}
 <fieldset><legend class="sub">Delivery</legend>${[["standard", "Standard"], ["express", "Express"]].map(([v, t]) => `<label class="radio" for="s-${v}"><input type="radio" name="ship" id="s-${v}" value="${v}" ${m === v ? "checked" : ""}>${t}<b>${ship(v) ? eur(ship(v)) : "Free"}</b></label>`).join("")}</fieldset>
-<h2 class="sub">Payment</h2><p class="box">Card, PayPal and bank payment appear here once a payment provider is connected. This preview never asks for card details.</p><p class="err box" id="payErr" role="alert" hidden></p><button class="btn br">Place trial order</button><p class="small">${Accounts.live ? "No money is taken. Your order is saved so you can track it." : "No money is taken. In this preview, the order stays in this browser."}</p></form></div></div></section>`;
+<h2 class="sub">Payment</h2>${Accounts.live && SHOP_CONFIG.paymentsEnabled ? `<p class="box">You’ll pay securely with Stripe after placing the order. Card details are entered on Stripe’s page, never here.</p>` : `<p class="box">Card, PayPal and bank payment appear here once a payment provider is connected. This preview never asks for card details.</p>`}<p class="err box" id="payErr" role="alert" hidden></p><button class="btn br">${Accounts.live && SHOP_CONFIG.paymentsEnabled ? "Place order and pay" : "Place trial order"}</button><p class="small">${Accounts.live && SHOP_CONFIG.paymentsEnabled ? "Your order is saved first, then Stripe takes payment for the exact total." : Accounts.live ? "No money is taken. Your order is saved so you can track it." : "No money is taken. In this preview, the order stays in this browser."}</p></form></div></div></section>`;
   const fm = $("#pay"); $(".order").ontoggle = e => checkout.open = e.target.open;
   const check = i => { const ok = i.checkValidity() && (!i.required || i.value.trim()), w = i.closest(".field"), er = $(".err", w); w.classList.toggle("bad", !ok); er.hidden = ok; er.textContent = i.id === "f-email" && i.value ? "Check the email address, for example name@mission.org" : i.id === "f-phone" ? "Check the phone number, for example +43 660 1234567" : "Please fill this in"; i.setAttribute("aria-invalid", !ok); return ok; };
   fm.oninput = e => { form[e.target.name] = e.target.value; if (e.target.closest(".bad")) check(e.target); if (e.target.name === "ship") { $("#tot").innerHTML = totals(form.ship); $("#topTot").textContent = eur(subtotal() + ship(form.ship)); } };
@@ -183,15 +183,32 @@ function checkout() {
   fm.onsubmit = async e => {
     e.preventDefault(); const btn = $("button.btn", fm), er = $("#payErr"); if (btn.disabled) return;
     const bad = $$(".field input", fm).filter(i => !check(i)); if (bad.length) return bad[0].focus();
-    btn.disabled = true; btn.textContent = "Placing your order…"; er.hidden = true;
+    const pay = Accounts.live && SHOP_CONFIG.paymentsEnabled;
+    btn.disabled = true; btn.textContent = pay ? "Preparing payment…" : "Placing your order…"; er.hidden = true;
     const c = { email: form.email.trim(), full_name: form.name.trim(), phone: (form.phone || "").trim(), street: form.street.trim(), zip: form.zip.trim(), city: form.city.trim(), country: form.country.trim() };
     try {
       const o = await Accounts.place(form.key, bag.map(l => ({ sku: l.sku, size: l.opt, qty: l.n })), c, form.ship || "standard");
       if (Accounts.user && $("#f-keep")?.checked) { const { email, ...a } = c; Accounts.saveProfile(a).catch(() => {}); }
+      if (pay) {
+        const url = await Accounts.createCheckout(o.number);
+        bag = []; form = {}; sync();
+        location.href = url;
+        return;
+      }
       bag = []; form = {}; sync(); S.trackFor = { order: o.number, email: c.email };
       view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>Thank you, your trial order is in</h1><p>Order number <b class="mail">${esc(o.number)}</b>, total ${eur(o.total_cents / 100)}. Nothing has been charged.</p>${Accounts.user ? `<a class="btn" href="#order-${esc(o.number)}">Track this order</a>` : `<p>Keep this number. You’ll need it and your email to track the order.</p><a class="btn" href="#track">Track this order</a><p><a href="#register">Create an account</a> with ${esc(c.email)} and this order appears there.</p>`}<p><a href="#home">Back to the shop</a></p></div></section>`; if (!Accounts.user) form = { email: c.email, name: c.full_name, phone: c.phone }; scrollTo(0, 0); focusTitle();
-    } catch (x) { er.textContent = pages.say(x); er.hidden = false; btn.disabled = false; btn.textContent = "Place trial order"; }
+    } catch (x) { er.textContent = pay ? "We couldn’t start the payment. Your order is saved — try again, or track it under your account." : pages.say(x); er.hidden = false; btn.disabled = false; btn.textContent = pay ? "Place order and pay" : "Place trial order"; }
   };
+}
+function paymentReturn(h) {
+  const n = h.replace(/^payment-(success|cancelled)-/, ""), ok = h.startsWith("payment-success-");
+  if (!/^DD-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(n)) { missing(); return; }
+  if (ok) {
+    view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>Thank you — payment received</h1><p>Order <b class="mail">${esc(n)}</b>. Stripe confirmed the payment and marked your order as paid. We’ll confirm the details by email and prepare your delivery.</p><p><a class="btn" href="#order-${esc(n)}">Track this order</a></p><p><a href="#home">Back to the shop</a></p></div></section>`;
+  } else {
+    view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>Payment not completed</h1><p>Order <b class="mail">${esc(n)}</b> is saved, but nothing was charged. You can pay for it from your account, or place a new order.</p><p><a class="btn" href="#checkout">Back to checkout</a></p><p><a href="#order-${esc(n)}">View this order</a> · <a href="#home">Back to the shop</a></p></div></section>`;
+  }
+  scrollTo(0, 0); focusTitle();
 }
 function withdraw() {
   const d = S.withdrawFor || {}, step = h => { view.innerHTML = `<section class="sec"><div class="wrap prose">${h}</div></section>`; }; S.withdrawFor = null;
@@ -259,6 +276,7 @@ function route() {
   const [, kind, id] = h.match(/^(shop|for|item)-(.+)$/) || [];
   if (h === "home") home(back); else if (h === "shop" || h === "search") shop(); else if (kind === "shop" && CATEGORIES.some(c => c.id === id)) shop(id); else if (kind === "for" && CODES.some(c => c.id === id)) shop(null, id);
   else if (kind === "item") item(id); else if (h === "saved") savedPage(); else if (h === "dress-codes") codesPage(); else if (h === "checkout") checkout(); else if (h === "withdraw") withdraw(); else if (pages.route(h)) ;
+  else if (h.startsWith("payment-success-") || h.startsWith("payment-cancelled-")) paymentReturn(h);
   else if (h === "admin" || h.startsWith("admin-")) dashboard(h);
   else if (TEXT()[h]) view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>${TEXT()[h][0]}</h1>${TEXT()[h][1]}</div></section>`; else missing();
   $$("#cats a").forEach(a => a.getAttribute("href") === "#" + h ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
