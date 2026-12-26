@@ -8,5 +8,6 @@
 - Check changes at 320, 390, 820 and 1366 px wide.
 - `js/products.js` fills an empty shop: after changing it, run `node tools/products-sql.mjs`. Once the shop is live, products are edited in the dashboard instead.
 - The dashboard is `js/admin.js` and `css/admin.css`. What protects it is `supabase/admin.sql`: every function there must call `need_admin()` first. Escape everything customers typed.
+- Before committing any change in `js/` or `css/`, run `node tools/stamp.mjs`. Without it, visitors can get new pages with old code.
 - Never commit the Supabase secret or `service_role` key, database passwords, customer data or links to shared drives.
 - Prices, sizes and totals are checked in `supabase/schema.sql`. Never trust totals sent by the browser.

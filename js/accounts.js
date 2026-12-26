@@ -1,5 +1,7 @@
 // Accounts and orders behind one interface: the real service when js/config.js is filled in,
 // otherwise a preview that keeps everything in this browser.
+// "?v=..." from this file's own link, passed on to files that load later. See tools/stamp.mjs.
+const VERSION = document.currentScript?.src.match(/\?v=\w+/)?.[0] || "";
 const Accounts = (() => {
   const live = !!(SHOP_CONFIG.supabaseUrl && SHOP_CONFIG.supabaseKey);
   const fail = code => Object.assign(new Error(code), { code });
@@ -23,7 +25,7 @@ const Accounts = (() => {
     Object.assign(api, {
       async init() {
         // Loaded only when accounts are switched on, so the preview stays light.
-        await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "js/vendor/supabase.js"; s.onload = ok; s.onerror = no; document.head.append(s); });
+        await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "js/vendor/supabase.js" + VERSION; s.onload = ok; s.onerror = no; document.head.append(s); });
         db = window.supabase.createClient(SHOP_CONFIG.supabaseUrl, SHOP_CONFIG.supabaseKey, { auth: { flowType: "pkce" } });
         const q = new URLSearchParams(location.search), reset = q.has("reset"), back = q.has("code");
         const { data } = await db.auth.getSession(); await enter(data.session);

@@ -252,7 +252,7 @@ async function dashboard(h) {
   if (!Accounts.isAdmin) return missing();
   if (!admin) {
     view.innerHTML = `<section class="sec"><div class="wrap"><h1>Dashboard</h1><p role="status">Loading…</p></div></section>`;
-    try { await Promise.all([["link", "href", "css/admin.css"], ["script", "src", "js/admin.js"]].map(([t, a, u]) => new Promise((ok, no) => { const e = document.createElement(t); if (t === "link") e.rel = "stylesheet"; e[a] = u; e.onload = ok; e.onerror = no; document.head.append(e); }))); admin ||= adminPages(S); }
+    try { await Promise.all([["link", "href", "css/admin.css"], ["script", "src", "js/admin.js"]].map(([t, a, u]) => [t, a, u + VERSION]).map(([t, a, u]) => new Promise((ok, no) => { const e = document.createElement(t); if (t === "link") e.rel = "stylesheet"; e[a] = u; e.onload = ok; e.onerror = no; document.head.append(e); }))); admin ||= adminPages(S); }
     catch { view.innerHTML = `<section class="sec"><div class="wrap empty"><h1>The dashboard didn’t load</h1><p>Check your connection, then reload the page.</p></div></section>`; return; }
   }
   if (now?.startsWith("admin")) admin(now);
