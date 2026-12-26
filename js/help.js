@@ -1,5 +1,4 @@
 // Help & support, questions and answers, and cancelling an order.
-// Say only what is true today: no delivery times, countries or promises the shop has not confirmed.
 function helpPages(S, pages) {
   const { $, esc, eur, view, toast, go } = S, A = Accounts, mail = SHOP_CONFIG.supportEmail || "", D = SAMPLE_DELIVERY, paying = A.live && SHOP_CONFIG.paymentsEnabled;
   const page = h => { view.innerHTML = `<section class="sec"><div class="wrap prose">${h}</div></section>`; };
@@ -8,16 +7,19 @@ function helpPages(S, pages) {
     ["Ordering", [
       ["Do I need an account to order?", `Yes. It keeps your orders, address and tracking in one place. <a href="#register">Create an account</a>.`],
       ["How do I know my order went through?", `You see your order number straight away, and the order appears under <a href="#orders">Your orders</a>.`],
-      ["Can I change an order?", `Not directly. Until we confirm it, you can <a href="#cancel-order">cancel it</a> and order again.`]]],
+      ["Can I change an order?", `Not directly. Until we confirm it, you can <a href="#cancel-order">cancel it</a> and order again.`],
+      ["Can I order without an account?", `An account is required to place an order. You can still <a href="#track">track an order</a> with its number and the email used at checkout.`]]],
     ["Payment", [
       ["How do I pay?", paying ? "By card on Stripe’s secure payment page. The shop does not see or store your full card number." : "Payment is currently unavailable. Please try again later."]]],
     ["Delivery", [
       ["What does delivery cost?", `Delivery across Austria normally takes 7–10 days. Standard delivery is ${eur(D.standard)}, free in Vienna and free from ${eur(D.freeFrom)} elsewhere. Express is ${eur(D.express)}.`],
-      ["Where is my order?", `Open it under <a href="#orders">Your orders</a>, or <a href="#track">track it</a> with your order number and email. Tracking details appear there once we’ve added them.`]]],
+      ["Where is my order?", `Open it under <a href="#orders">Your orders</a>, or <a href="#track">track it</a> with your order number and email. Tracking details appear there once we’ve added them.`],
+      ["Where do you deliver?", "We deliver across Austria. Standard delivery in Vienna is free. A tracked parcel service is selected for the destination."]]],
     ["Cancelling and returns", [
       ["Can I cancel my order?", `Yes, online, until we confirm it. <a href="#cancel-order">Cancel an order</a>.`],
       ["What if I change my mind later?", `In the EU, you can withdraw until 14 days after delivery, without giving a reason. <a href="#withdraw">Withdraw from a contract</a>.`],
-      ["When do I get my money back?", "Within 14 days of your withdrawal. We may wait until the items, or proof that you sent them, have reached us."],
+      ["When do I get my money back?", "We refund the returned goods and the cheapest standard delivery option. We may wait until the items, or proof that you sent them, have reached us."],
+      ["Who pays return postage?", "You pay the direct return cost unless the goods are faulty or incorrect, or we have agreed otherwise."],
       ["Can I swap for another size?", "Withdraw from the order, then order the size you need."]]],
     ["Sizes", [
       ["How do I find my size?", `Open a suit, shirt or pair of shoes and choose “Find my size”. It uses general EU sizes, so a piece can fit slightly differently.`],
@@ -28,15 +30,15 @@ function helpPages(S, pages) {
       ["Who can write reviews?", "Only customers who received the item from us."]]]
   ].map(([t, q]) => `<h2>${t}</h2><div class="faq">${q.map(([a, b]) => `<details><summary>${a}</summary><p>${b}</p></details>`).join("")}</div>`).join("")}<p>Didn’t find your answer? <a href="#help">Go to help and support</a>.</p>`);
 
-  const help = () => page(`<h1>Help and support</h1><p>What do you need help with?</p><ul class="hlist">${[
+  const help = () => page(`<h1>Help and support</h1><p>Choose a topic or contact the team. For order questions, include your order number.</p><ul class="hlist">${[
     ["track", "Track an order", "See where it is now"], ["cancel-order", "Cancel an order", "Before we confirm it"], ["withdraw", "Withdraw from a contract", "Up to 14 days after delivery"],
-    ["delivery", "Delivery and returns", "Prices and how returns work"], [A.user ? "my-details" : "forgot", A.user ? "Your details" : "Forgotten password", A.user ? "Address, phone, password" : "Ask for a new one"], ["faq", "FAQ", "Ordering, payment, sizes"]
+    ["delivery", "Delivery and returns", "Prices and how returns work"], ["dress-codes", "Dress codes", "What to wear to each event"], [A.user ? "my-details" : "sign-in", A.user ? "Your details" : "Sign in or register", A.user ? "Address, phone, password" : "Manage orders and your account"], [A.user ? "faq" : "faq", "FAQ", "Ordering, payment, sizes"]
   ].map(([h, t, s]) => `<li><a href="#${h}"><b>${t}</b><span>${s}</span></a></li>`).join("")}</ul>
-<h2>Contact us</h2>${mail ? `<p>Write to <a href="mailto:${esc(mail)}">${esc(mail)}</a>. If it’s about an order, please include your order number.</p><p class="small">Never send your password or card details by email.</p>` : `<p class="box">Our contact details will appear here before the shop opens.</p>`}`);
+<h2>Contact us</h2><p>Write to <a href="mailto:${esc(mail)}">${esc(mail)}</a> or call <a href="tel:+4368864697117">+43 688 6469 7117</a>. If it’s about an order, please include your order number.</p><p class="small">Never send your password or full payment-card details by email.</p>`);
 
   // Lists the customer's own orders, each with the option that still applies to it.
   const cancel = () => {
-    const after = `<h2>Already confirmed?</h2><p>Then you can withdraw instead, until 14 days after delivery and without giving a reason. <a href="#withdraw">Withdraw from a contract</a>.</p><p>Need a hand? <a href="#help">Go to help and support</a>.</p>`, top = `<h1>Cancel an order</h1><p>You can cancel online until we confirm your order.</p>`;
+    const after = `<h2>Already confirmed?</h2><p>Then you can withdraw instead, until 14 days after delivery and without giving a reason. <a href="#withdraw">Withdraw from a contract</a>.</p><h2>What happens after cancellation?</h2><p>If you have paid, we refund the payment using the original payment method. If the order has not been paid, no payment is taken. If you need help, contact <a href="mailto:support@thediplomaticdistrict.com">support@thediplomaticdistrict.com</a>.</p>`, top = `<h1>Cancel an order</h1><p>You can cancel online while the order status is “received”. Cancellation is no longer available online after we confirm the order.</p>`;
     if (!A.user) { page(`${top}<div class="box"><p>Sign in to see your orders and cancel.</p><button class="btn" id="cin">Sign in</button></div>${after}`); $("#cin").onclick = () => { pages.ask("cancel-order"); go("sign-in"); }; return; }
     page(`${top}<div id="ab"><p role="status">Loading…</p></div>${after}`);
     pages.fill(A.orders, (l, el) => {
