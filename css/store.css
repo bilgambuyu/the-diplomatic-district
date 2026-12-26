@@ -80,6 +80,7 @@ select,.field input{height:48px;border:1.500px solid #9aa2b8;border-radius:8px;p
 /* product */
 .prod{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(22px,4vw,56px);align-items:start}
 .shot{position:relative;border:0;padding:0;background:var(--mist);border-radius:14px;overflow:hidden;cursor:zoom-in;display:block;width:100%}.shot img{width:100%;height:auto;aspect-ratio:1;object-fit:cover}.shot span{position:absolute;right:12px;bottom:12px;background:#fffffff0;color:var(--navy);border-radius:20px;padding:6px 14px;font-size:14px;font-weight:600}
+.gallery{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px}.gallery button{border:2px solid transparent;border-radius:8px;background:var(--mist);padding:0;width:72px;height:72px;flex:none;overflow:hidden}.gallery button[aria-pressed=true]{border-color:var(--navy)}.gallery img{width:100%;height:100%;object-fit:cover}
 .crumb{font-size:15px;color:var(--soft);margin:-14px 0 6px;display:flex;align-items:center;gap:8px}.crumb a{padding:11px 0}
 .info{display:grid;gap:16px}.info h1{font-size:clamp(28px,3.400vw,40px)}.info .price{font-size:28px}
 .buy{display:flex;gap:10px}.buy .btn{flex:1}

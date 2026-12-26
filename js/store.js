@@ -137,7 +137,7 @@ function item(slug) {
   const c = CATEGORIES.find(x => x.id === p.cat), used = new Set([p.cat]);
   const more = PRODUCTS.filter(x => x.codes.some(y => p.codes.includes(y))).filter(x => !used.has(x.cat) && used.add(x.cat)).slice(0, 4), like = inCat(p.cat).filter(x => x !== p).slice(0, 8);
   const buy = `<button class="btn br" data-buy ${p.price == null ? "disabled" : ""}>Add to bag</button>`;
-  view.innerHTML = `<section class="sec one"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="#shop">Shop</a> <span>/</span> <a href="#shop-${c.id}">${c.name}</a></nav><div class="prod"><button class="shot" data-zoom aria-label="Tap to enlarge the photo of ${esc(p.name)}">${picture(p, p.name, "(max-width:700px) 100vw, 680px", true)}<span>Tap to enlarge</span></button>
+  view.innerHTML = `<section class="sec one"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="#shop">Shop</a> <span>/</span> <a href="#shop-${c.id}">${c.name}</a></nav><div class="prod"><div><button class="shot" data-zoom aria-label="Tap to enlarge the photo of ${esc(p.name)}">${picture(p, p.name, "(max-width:700px) 100vw, 680px", true)}<span>Tap to enlarge</span></button>${p.photos.length > 1 ? `<div class="gallery" id="gallery" role="group" aria-label="More photos of ${esc(p.name)}">${p.photos.map((f, i) => `<button type="button" data-photo="${i}" aria-label="View photo ${i + 1}" aria-pressed="${i === 0}"><img src="${f}" alt=""></button>`).join("")}</div>` : ""}</div>
 <div class="info"><h1>${esc(p.name)}</h1><p class="rate" data-rate="${p.sku}" data-full>${rate(p.sku, true)}</p><p class="price">${priceText(p.price)}</p><p>${esc(p.line)}</p>
 ${p.sizes ? `<div id="sizes"><p class="lab"><b>Size</b> <span class="small">${["shoes", "suits"].includes(p.cat) ? "EU sizes" : ""}</span></p>${sizeBtns(p, "data-opt", sel.opt)}<p class="err" id="sizeErr" role="alert" hidden>Choose a size first</p></div>` : ""}
 <div class="buy" id="buyRow"><div class="qty"><button data-q="-1" aria-label="One fewer">−</button><span id="qn" aria-live="polite">${sel.qty}</span><button data-q="1" aria-label="One more">+</button></div>${buy}</div>
@@ -257,7 +257,7 @@ small.addEventListener("change", () => { menu(false); if (sheet.open && sheet.cl
 document.addEventListener("click", e => {
   if (e.target.closest(".skip")) { e.preventDefault(); $("#main").focus(); return; }
   const a = e.target.closest("a[href^='#']"); if (a) { forward = true; if (a.getAttribute("href") === location.hash) { e.preventDefault(); route(); scrollTo(0, 0); } }
-  const t = e.target.closest("[data-add],[data-save],[data-try],[data-shut],[data-n],[data-rm],[data-opt],[data-size],[data-q],[data-buy],[data-zoom],[data-undo],[data-off],[data-clear],[data-more]"); if (!t) return; const d = t.dataset;
+  const t = e.target.closest("[data-add],[data-save],[data-try],[data-shut],[data-n],[data-rm],[data-opt],[data-size],[data-photo],[data-q],[data-buy],[data-zoom],[data-undo],[data-off],[data-clear],[data-more]"); if (!t) return; const d = t.dataset;
   if (d.add) add(d.add);
   else if ("more" in d) showMore();
   else if (d.save) { const on = !saved.includes(d.save); saved = on ? [...saved, d.save] : saved.filter(x => x !== d.save); sync(); if (on) { Motion.pop($("svg", t), 1.4); Motion.pop($("#savedA svg"), 1.25); } if (now === "saved") savedPage(); on ? toast("Saved", "View saved", () => { forward = true; location.hash = "saved"; }) : toast("Removed from saved"); }
@@ -267,6 +267,7 @@ document.addEventListener("click", e => {
   else if (d.rm) drop(+d.rm);
   else if (d.size) { const s = sheet.dataset.sku; sheet.close(); add(s, 1, d.size); }
   else if (d.opt) { sel.opt = d.opt; $$("[data-opt]").forEach(b => b.setAttribute("aria-pressed", b === t)); $("#sizeErr").hidden = true; }
+  else if (d.photo) { const p = PRODUCTS.find(x => "item-" + x.slug === now), f = p?.photos[+d.photo], img = $(".shot img"); if (f && img) { img.src = f; img.srcset = f; $$(`[data-photo]`).forEach(b => b.setAttribute("aria-pressed", b === t)); } }
   else if (d.q) { sel.qty = Math.max(1, Math.min(20, sel.qty + +d.q)); $("#qn").textContent = sel.qty; }
   else if ("buy" in d) buyNow();
   else if ("zoom" in d) zoom(PRODUCTS.find(x => "item-" + x.slug === now));
