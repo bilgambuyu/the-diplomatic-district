@@ -9,11 +9,30 @@
 <meta name="theme-color" content="#12204a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/store.css">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap">
+<link rel="preload" as="style" href="css/store.css">
+<style>
+/* Opening screen. It lives here, before the stylesheets, so it shows at once on a slow connection. */
+body{margin:0}
+.load{--tip:clamp(44px,13vw,130px);position:fixed;inset:0;z-index:90;isolation:isolate;display:grid;place-content:center;justify-items:center;gap:22px;animation:load-off 0s 20s forwards}
+.load::before,.load::after{content:"";position:absolute;inset:0 0 calc(-1*var(--tip));z-index:-1;background:#12204a;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--tip)),50% 100%,0 calc(100% - var(--tip)))}
+.load::before{background:#e9b24a}
+.load svg{animation:load-drop .6s cubic-bezier(.65,0,.15,1) both}
+.load i{display:block;width:84px;height:3px;border-radius:2px;background:#33437a;overflow:hidden}.load i b{display:block;height:100%;background:#e9b24a;transform-origin:left;animation:load-line 9s cubic-bezier(.05,.75,.2,1) .15s both}
+.load p{position:absolute;top:calc(50% + 78px);left:0;right:0;margin:0;text-align:center;font:500 15px system-ui,sans-serif;color:#c9d1e8;animation:load-in .4s 5s both}
+.load.again svg,.load.again i{animation:load-in .2s .35s both}
+.load.gone{pointer-events:none}.load.gone>*{transition:transform .5s cubic-bezier(.65,0,.35,1);transform:translateY(-70vh)}
+.load.gone::before,.load.gone::after{transform:translateY(-101%);transition:transform .78s cubic-bezier(.7,0,.2,1)}.load.gone::before{transition-delay:.09s}
+@keyframes load-drop{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}@keyframes load-line{from{transform:scaleX(0)}to{transform:scaleX(.88)}}@keyframes load-in{from{opacity:0}}@keyframes load-off{to{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.load *{animation:none!important}#load{animation:load-off 0s 20s forwards!important}.load p{display:none}}
+</style>
+<noscript><style>.load{display:none}</style></noscript>
 </head>
 <body>
-<div class="load" id="load" role="status" aria-label="Loading"><svg viewBox="25 31 144 138" width="84" height="80" aria-hidden="true"><g transform="translate(25.24 31.00) scale(0.6900)"><path fill="#E9B24A" fill-rule="evenodd" d="M38 0H108A100 100 0 0 1 108 200H6Q-3 200 3 193Q26 170 26 134V12A12 12 0 0 1 38 0ZM56.76 64.64Q56.76 56.32 65.08 60.48L115 86.48 164.92 60.48Q173.24 56.32 173.24 64.64L173.24 135.36Q173.24 143.68 164.92 139.52L115 113.52 65.08 139.52Q56.76 143.68 56.76 135.36Z"></path></g></svg><i></i></div>
+<div class="load" id="load" role="status" aria-label="Loading"><svg viewBox="25 31 144 138" width="84" height="80" aria-hidden="true"><g transform="translate(25.24 31.00) scale(0.6900)"><path fill="#E9B24A" fill-rule="evenodd" d="M38 0H108A100 100 0 0 1 108 200H6Q-3 200 3 193Q26 170 26 134V12A12 12 0 0 1 38 0ZM56.76 64.64Q56.76 56.32 65.08 60.48L115 86.48 164.92 60.48Q173.24 56.32 173.24 64.64L173.24 135.36Q173.24 143.68 164.92 139.52L115 113.52 65.08 139.52Q56.76 143.68 56.76 135.36Z"></path></g></svg><i><b></b></i><p aria-hidden="true">Still loading…</p></div>
+<script>try { if (sessionStorage.getItem("tdd-opened")) document.getElementById("load").classList.add("again"); sessionStorage.setItem("tdd-opened", 1); } catch {} window.openedAt = performance.now();</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/store.css">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap bar">

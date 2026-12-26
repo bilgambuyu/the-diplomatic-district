@@ -197,12 +197,7 @@ dialog[open]::backdrop{animation:fade .25s}dialog[data-going]::backdrop{opacity:
 @media(prefers-reduced-motion:reduce){::backdrop,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
 .bust{overflow:hidden}
 
-/* opening screen */
-@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(.92)}}@keyframes away{to{visibility:hidden}}@keyframes drape{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
-.load{position:fixed;inset:0;z-index:90;background:var(--navy);display:grid;place-content:center;justify-items:center;gap:20px;transition:transform .6s cubic-bezier(.65,0,.15,1);animation:away 0s 6s forwards}
-.load svg{animation:drape .6s cubic-bezier(.65,0,.15,1) both}.load i{width:84px;height:3px;border-radius:2px;background:var(--brass);transform-origin:left;animation:fill 1.6s cubic-bezier(.1,.7,.3,1) both}
-.load.gone{transform:translateY(-100%);pointer-events:none}.first:has(.load:not(.gone)) .say>*{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){.load{display:none}}
+.first:has(.load:not(.gone)) .say>*{animation-play-state:paused}
 /* reviews */
 .stars{color:transparent;background:linear-gradient(90deg,#d99a1c calc(var(--r)*20%),#cdd2df 0);-webkit-background-clip:text;background-clip:text;letter-spacing:1px;white-space:nowrap}
 .rate{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;color:var(--soft)}.rate:empty{display:none}.rate b{color:var(--ink)}.info .rate{font-size:16px;margin-top:-8px}
