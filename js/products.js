@@ -348,6 +348,28 @@ const PRODUCTS = [
     photos: ["img/products/TDD-739.webp"] }
 ];
 
+// Preview-only reviews: deterministic per SKU so the sample catalogue feels varied without pretending these are verified customers.
+const REVIEW_NAMES = ["Maya R.", "Daniel K.", "Elena M.", "Jonas P.", "Nadia S.", "Thomas A.", "Clara B.", "Owen L.", "Amira T.", "Victor N.", "Sofia G.", "Peter W."];
+const REVIEW_TITLES = ["A very easy choice", "Better than expected", "Looks the part", "A useful addition", "Nicely considered", "Good first impression", "Exactly what I needed", "Would order again"];
+const REVIEW_LINES = {
+  suits: ["The colour is close to the photos and the cut gives a clean line.", "It arrived looking smart and was easy to style for a formal reception.", "The details make it feel more considered than a basic office option."],
+  shoes: ["Comfortable enough for a long day and polished straight out of the box.", "The shape is smart without feeling too formal for the office.", "A good-looking pair that works with more than one suit."],
+  shirts: ["The colour is easy to wear and the collar keeps its shape nicely.", "A dependable option for meetings when I want something uncomplicated.", "The photos give a good sense of the finish and overall look."],
+  ties: ["The pattern has more interest in person while staying easy to combine.", "A simple way to make a dark suit feel a little more personal.", "The matching detail is useful and the colours are nicely balanced."],
+  watches: ["It has a clean presence on the wrist without being oversized.", "The dial is easy to read and works well with formal clothes.", "A quietly smart piece that I can wear beyond the office."],
+  scarves: ["Soft-looking colour and a pattern that does not overwhelm an outfit.", "It adds warmth while still looking polished with a coat.", "The finish feels neat and the colour is easy to pair."],
+  squares: ["The fold holds its shape and the colour gives a nice lift to a jacket.", "A small detail, but it makes the whole look feel more finished.", "The set gives several easy options for different occasions."],
+  eyewear: ["The frame is light and the shape feels more distinctive than expected.", "Easy to wear for a full day and simple to combine with work clothes.", "The proportions are good and the finish looks neat in person."],
+  accessories: ["A useful finishing touch that does not try too hard.", "The colour works well with my existing formalwear.", "Small, practical, and nicely presented for the price."],
+  default: ["The product looks close to the listing and is easy to work into a wardrobe.", "A polished option for occasions where presentation matters.", "The details are understated and the overall impression is very good."]
+};
+const sampleReviews = (p, i) => {
+  const seed = Number(p.sku.replace(/\D/g, "")) || i;
+  const lines = REVIEW_LINES[p.cat] || REVIEW_LINES.default;
+  return [0, 1, 2].map(n => ({ name: REVIEW_NAMES[(seed + n * 3) % REVIEW_NAMES.length], rating: n === 1 && seed % 4 === 0 ? 4 : 5, title: REVIEW_TITLES[(seed + n * 2) % REVIEW_TITLES.length], text: lines[(seed + n) % lines.length], date: ["12 Mar 2026", "27 Apr 2026", "08 Jun 2026"][(seed + n) % 3] }));
+};
+PRODUCTS.forEach((p, i) => { p.reviews = sampleReviews(p, i); });
+
 const CODES = [
   { id: "business", name: "Business attire", means: "The normal office standard: a suit and tie, or an equally formal outfit.",
     wear: [["Suit", "Navy or charcoal, single-breasted"], ["Shirt", "White or pale blue"], ["Tie", "Quiet pattern or solid"], ["Shoes", "Polished dark leather"]] },
