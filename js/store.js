@@ -7,7 +7,9 @@ const bySku = s => PRODUCTS.find(p => p.sku === s), inCat = c => PRODUCTS.filter
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const okLine = l => { const p = bySku(l.sku); return p && p.price != null && (!p.sizes || p.sizes.includes(l.opt)); };
-let bag = load("tdd-bag", []).filter(okLine).map(l => bySku(l.sku).sizes ? l : { ...l, opt: "" }), saved = load("tdd-saved", []).filter(bySku), seen = load("tdd-seen", []).filter(bySku);
+let bag, saved, seen;
+const lists = () => { bag = load("tdd-bag", []).filter(okLine).map(l => bySku(l.sku).sizes ? l : { ...l, opt: "" }); saved = load("tdd-saved", []).filter(bySku); seen = load("tdd-seen", []).filter(bySku); };
+lists();
 const noFilt = () => ({ q: "", colour: [], code: [], cat: [], max: 0, sort: "new" });
 let tryOn = "TDD-102", filt = noFilt(), form = {}, sel = { qty: 1, opt: "" };
 const small = matchMedia("(max-width:1023px)"), bagD = $("#bag"), sheet = $("#sheet");
@@ -72,7 +74,7 @@ function openBag() { drawBag(); if (!bagD.open) bagD.showModal(); }
 
 /* home */
 function drawHero() {
-  const p = bySku(tryOn);
+  const p = bySku(tryOn) || inCat("ties")[0] || PRODUCTS[0]; tryOn = p.sku;
   $("#swatches").innerHTML = inCat("ties").map(t => `<button data-try="${t.sku}" aria-pressed="${t.sku === tryOn}" aria-label="${esc(t.name)}">${picture(t, "", "58px")}</button>`).join("");
   $("#heroBuy").innerHTML = `<p>${esc(p.name)}, ${priceText(p.price)}</p><div><button class="btn" data-add="${p.sku}">Add this set</button><a class="btn alt" href="#shop">Shop everything</a></div>`;
   Motion.hero($("#bust"), `<a href="#item-${p.slug}">${picture(p, p.name, "(max-width:700px) 100vw, 600px", true)}</a>`);
@@ -82,11 +84,11 @@ const rail = (title, href, link, list, cls = "") => `<section class="sec ${cls}"
 const recent = not => { const r = seen.filter(s => s !== not).map(bySku).slice(0, 8); return r.length > 1 ? rail("Recently viewed", "", "", r) : ""; };
 // "Show more" on the home page: the hand-picked eight first, then one from each category in turn.
 const FIRST = 8, STEP = 12;
-const homeList = (() => { let l; return () => l ||= (() => {
+let homeAll; const homeList = () => homeAll ||= (() => {
   const pick = ["TDD-735", "TDD-630", "TDD-605", "TDD-603", "TDD-713", "TDD-301", "TDD-609", "TDD-616"].map(bySku).filter(Boolean), left = CATEGORIES.map(c => inCat(c.id).filter(p => !pick.includes(p)));
   while (left.some(c => c.length)) left.forEach(c => c.length && pick.push(c.shift()));
   return pick;
-})(); })();
+})();
 const moreHtml = () => home.n < homeList().length ? `<button class="btn alt" data-more>Show more products</button>` : `<a class="btn alt" href="#shop">Filter and sort all products</a>`;
 function showMore() {
   const from = home.n; home.n += STEP; $("#homeGrid").insertAdjacentHTML("beforeend", homeList().slice(from, home.n).map(card).join("")); $("#homeMore").innerHTML = moreHtml(); Motion.rise($$("#homeGrid>*").slice(from));
@@ -204,20 +206,40 @@ function withdraw() {
     };
   };
 }
-const TEXT = {
+const TEXT = () => ({
   delivery: ["Delivery & returns", `<p>Sample terms, to be replaced with your own.</p><h2>Delivery</h2><p>Standard ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}. Express ${eur(SAMPLE_DELIVERY.express)}.</p><h2>Returns</h2><p>Customers in the EU can withdraw within 14 days of delivery. <a href="#withdraw">Start a withdrawal</a>.</p>`],
   imprint: ["Imprint", "<p>To be completed before launch: business name, legal form, address, email, phone, company register and VAT number, and trade authority.</p>"],
   privacy: ["Privacy", `<p>To be completed before launch, together with the payment, email and hosting providers you choose.</p><h2>In this preview</h2><p>${Accounts.live ? "Your bag and recently viewed items stay in your own browser. If you register or order, your name, email, phone number, profile photo, address, saved items, orders and reviews are stored in the shop’s database. You can delete your account under My details." : "Everything stays in your own browser: your bag, saved items, preview account and trial orders. Passwords are not saved."}</p>`],
   terms: ["Terms", "<p>To be completed before launch. Have them checked by a lawyer or your chamber of commerce.</p>"]
-};
+});
 /* accounts: pages live in account-pages.js */
 const go = (h, replace) => { forward = true; if (location.hash === "#" + h) route(); else if (replace) location.replace("#" + h); else location.hash = h; };
 function drawUser() { const u = Accounts.user, a = $("#userA"); a.href = u ? "#account" : "#sign-in"; a.setAttribute("aria-label", u ? "Your account" : "Sign in"); a.classList.toggle("on", !!u); const ph = u && Accounts.profile?.photo; a.classList.toggle("pic", !!ph); $("svg", a).style.display = ph ? "none" : ""; $("img", a)?.remove(); if (ph) a.insertAdjacentHTML("beforeend", `<img src="${esc(ph)}" alt="" width="32" height="32">`); $$(".out").forEach(b => b.hidden = !u); $$("[data-user]").forEach(e => { e.textContent = u ? "Your account" : "Sign in or register"; e.setAttribute("href", u ? "#account" : "#sign-in"); }); }
 const S = {
-  X, sizeBtns, $, $$, esc, eur, view, picture, bySku, toast, add, openBag, go, get form() { return form; }, focusTitle: () => focusTitle(), withdrawFor: null, trackFor: null, drawUser: () => drawUser(), stars, loadStats,
+  X, sizeBtns, $, $$, esc, eur, view, picture, bySku, toast, add, openBag, go, get form() { return form; }, focusTitle: () => focusTitle(), withdrawFor: null, trackFor: null, drawUser: () => drawUser(), stars, loadStats, refreshShop, say: e => pages.say(e),
   signedIn() { saved = [...new Set([...saved, ...(Accounts.profile?.saved || [])])].filter(bySku); drawUser(); sync(); },
   signedOut() { saved = []; seen = []; keep("tdd-seen", seen); form = {}; drawUser(); sync(); }
 };
+// Products and delivery prices from the dashboard. Without them the shop uses js/products.js.
+async function refreshShop() {
+  const c = await Accounts.catalogue().catch(() => null); if (!c?.products?.length) return;
+  const ties = () => JSON.stringify(inCat("ties").map(p => [p.sku, p.name, p.price, p.photos[0]])), was = ties();
+  PRODUCTS.splice(0, PRODUCTS.length, ...c.products.filter(p => CATEGORIES.some(x => x.id === p.cat) && p.photos?.length).map(p => ({ ...p, price: p.price_cents / 100, line: p.line || "", sizes: p.sizes?.length ? p.sizes : undefined, codes: (p.codes || []).filter(x => CODES.some(y => y.id === x)), facts: p.facts?.length ? p.facts : [["Type", CATEGORIES.find(x => x.id === p.cat).name]] })));
+  if (c.delivery) for (const k in SAMPLE_DELIVERY) SAMPLE_DELIVERY[k] = c.delivery[k] / 100;
+  homeAll = null; lists(); if (Accounts.user) S.signedIn(); if (ties() !== was) drawHero();
+}
+// The dashboard is downloaded only when someone opens it.
+let admin;
+async function dashboard(h) {
+  if (!Accounts.user) { pages.ask(h); go("sign-in", true); return; }
+  if (!Accounts.isAdmin) return missing();
+  if (!admin) {
+    view.innerHTML = `<section class="sec"><div class="wrap"><h1>Dashboard</h1><p role="status">Loading…</p></div></section>`;
+    try { await Promise.all([["link", "href", "css/admin.css"], ["script", "src", "js/admin.js"]].map(([t, a, u]) => new Promise((ok, no) => { const e = document.createElement(t); if (t === "link") e.rel = "stylesheet"; e[a] = u; e.onload = ok; e.onerror = no; document.head.append(e); }))); admin ||= adminPages(S); }
+    catch { view.innerHTML = `<section class="sec"><div class="wrap empty"><h1>The dashboard didn’t load</h1><p>Check your connection, then reload the page.</p></div></section>`; return; }
+  }
+  if (now?.startsWith("admin")) admin(now);
+}
 const missing = () => { view.innerHTML = `<section class="sec"><div class="wrap empty"><h1>We can’t find that page</h1><a class="btn" href="#shop">Shop all</a></div></section>`; };
 
 /* moving between pages: Back returns to the same place with the same filters */
@@ -233,11 +255,12 @@ function route() {
     if (back?.filt) filt = back.filt; else if (h !== "search") filt = noFilt();
     if (h !== "search") $("#q").value = ""; else { if (!filt.q) filt.q = $("#q").value.trim(); $("#q").value = filt.q; }
   }
-  now = h; forward = false; hero.hidden = h !== "home"; closeAll(); item.io?.disconnect();
+  now = h; forward = false; hero.hidden = h !== "home"; document.body.classList.toggle("adm", h === "admin" || h.startsWith("admin-")); closeAll(); item.io?.disconnect();
   const [, kind, id] = h.match(/^(shop|for|item)-(.+)$/) || [];
   if (h === "home") home(back); else if (h === "shop" || h === "search") shop(); else if (kind === "shop" && CATEGORIES.some(c => c.id === id)) shop(id); else if (kind === "for" && CODES.some(c => c.id === id)) shop(null, id);
   else if (kind === "item") item(id); else if (h === "saved") savedPage(); else if (h === "dress-codes") codesPage(); else if (h === "checkout") checkout(); else if (h === "withdraw") withdraw(); else if (pages.route(h)) ;
-  else if (TEXT[h]) view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>${TEXT[h][0]}</h1>${TEXT[h][1]}</div></section>`; else missing();
+  else if (h === "admin" || h.startsWith("admin-")) dashboard(h);
+  else if (TEXT()[h]) view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>${TEXT()[h][0]}</h1>${TEXT()[h][1]}</div></section>`; else missing();
   $$("#cats a").forEach(a => a.getAttribute("href") === "#" + h ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   const t = $("h1", view); document.title = h === "home" || !t ? "The Diplomatic District" : `${t.textContent}, The Diplomatic District`;
   $(".jump [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
@@ -304,7 +327,7 @@ const SOCIAL = {
 };
 $("#social").innerHTML = Object.entries(SOCIAL).map(([k, [n, d]]) => { const u = SHOP_CONFIG.social?.[k], i = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return `<li>${/^https:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${n} (opens in a new tab)">${i}</a>` : `<button data-soon="${n}" aria-label="${n}, coming soon">${i}</button>`}</li>`; }).join("");
 $("#social").onclick = e => { const b = e.target.closest("[data-soon]"); if (b) toast(`Our ${b.dataset.soon} page is coming soon`); };
-const start = async s => { if (s?.form) form = s.form; if (s?.tryOn && bySku(s.tryOn)) tryOn = s.tryOn; drawHero(); let land = null; try { land = await Accounts.init(); } catch {} if (Accounts.user) S.signedIn(); else { drawUser(); sync(); }
+const start = async s => { if (s?.form) form = s.form; if (s?.tryOn && bySku(s.tryOn)) tryOn = s.tryOn; drawHero(); let land = null; try { land = await Accounts.init(); } catch {} await refreshShop().catch(() => {}); if (Accounts.user) S.signedIn(); else { drawUser(); sync(); }
   if (land === "welcome") { go("account", true); toast("Your email is confirmed. Welcome."); } else if (land) go(land, true); if (now === null) route(); loadStats(); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ form, tryOn }));
 hot?.ready ? hot.ready(start) : start(hot?.data);

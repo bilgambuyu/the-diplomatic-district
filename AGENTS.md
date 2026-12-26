@@ -6,6 +6,7 @@
 - State only what is confirmed. Write "to be confirmed" where it is not.
 - Never add invented reviews, discounts or stock warnings.
 - Check changes at 320, 390, 820 and 1366 px wide.
-- After changing products or prices, run `node tools/products-sql.mjs` and run the new `supabase/products.sql` in Supabase.
+- `js/products.js` fills an empty shop: after changing it, run `node tools/products-sql.mjs`. Once the shop is live, products are edited in the dashboard instead.
+- The dashboard is `js/admin.js` and `css/admin.css`. What protects it is `supabase/admin.sql`: every function there must call `need_admin()` first. Escape everything customers typed.
 - Never commit the Supabase secret or `service_role` key, database passwords, customer data or links to shared drives.
 - Prices, sizes and totals are checked in `supabase/schema.sql`. Never trust totals sent by the browser.

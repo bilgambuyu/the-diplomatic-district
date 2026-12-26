@@ -5,25 +5,31 @@ Until this is done the shop runs in preview mode: accounts and orders stay in on
 You need a free account at https://supabase.com. It takes about 20 minutes.
 
 1. **Create a project.** Choose an EU region (Frankfurt, for example), because you will hold customers' names and addresses. Keep the database password private.
-2. **Create the tables.** Open SQL Editor, paste all of `supabase/schema.sql`, press Run. Then do the same with `supabase/products.sql`.
+2. **Create the tables.** Open SQL Editor, paste all of `supabase/schema.sql`, press Run. Then do the same with `supabase/admin.sql`, and last with `supabase/products.sql`. Keep this order.
 3. **Set the web address.** Under Authentication, URL Configuration, put the shop's address in Site URL and add the same address to Redirect URLs.
 4. **Keep email confirmation on.** Under Authentication, in the Email sign-in settings, leave "Confirm email" on. Customers must confirm it before they can sign in and order. Set the minimum password length to 10.
 5. **Connect an email sender.** Supabase's built-in sender is only for trying things out. Before opening, add your own SMTP sender in the Authentication email settings.
 6. **Connect the shop.** Copy the project URL and the *publishable* (or *anon*) key into `js/config.js`. That key is meant to be public. **Never** use the secret or `service_role` key: it opens every customer's data.
 7. **Try it.** Register, confirm the email, place an order, find it under Your orders, then sign out and track it.
 
-## Handling orders
+## Open the dashboard
 
-Open Table Editor, `orders`. Change `status` to `confirmed`, `packed`, `shipped`, `delivered` or `cancelled`; the customer sees the new step and its date. Fill in `carrier`, `tracking_number` and `tracking_url` (must start with https) when you ship. Withdrawals customers send arrive in the same database.
+1. Register in the shop with your own email and confirm it.
+2. In SQL Editor, run this with your email in it:
 
-## Reviews
+       insert into public.admins select id from auth.users where email = 'you@example.org';
 
-Customers can review an item once its order is `delivered`. Everything shows straight away, good or bad. To take down abuse, set `hidden` to true in Table Editor, `reviews`. "Ordered" figures count different customers with a confirmed order. Never type in reviews or figures yourself: fake reviews are banned in the EU.
+3. Reload the shop. "Shop dashboard" now appears in your account.
 
-## Changing prices or products
+Use a long password that you use nowhere else: this account can see every customer. To remove someone's access, delete their row in Table Editor, `admins`. It stops working at once.
 
-Edit `js/products.js`, run `node tools/products-sql.mjs`, then run the new `supabase/products.sql` in the SQL Editor. The database's price is the one that counts.
+## Running the shop
+
+- **Orders:** confirm, pack, send and deliver from the dashboard. The customer sees each step and its date.
+- **Products:** once the shop is live, change products, prices, sizes and photos in the dashboard. The dashboard's version counts, not `js/products.js`.
+- **Reviews:** customers can review an item once it is delivered. Hide insults or private information, never honest criticism. Never type in reviews or figures yourself: fake reviews are banned in the EU.
+- **Withdrawals:** the dashboard shows the date by which each refund is due. Refund the money with your bank or payment provider, then mark it as settled.
 
 ## Not included yet
 
-Online payment, order emails, and an admin screen. Do not take real orders before payment, legal pages, prices and sizes are final.
+Online payment and order emails. Do not take real orders before payment, legal pages, prices and sizes are final.

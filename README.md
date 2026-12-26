@@ -62,3 +62,7 @@ Animations live in `js/motion.js` and the last part of `css/store.css`. Keep the
 ## Size guide and matching pieces
 
 `js/product-help.js` holds the size guide and which ties, shoes and watches go with each suit colour. Sizes are general EU sizes: replace them with the maker's own.
+
+## Dashboard
+
+Open `#admin` while signed in. It covers orders, products, customers, withdrawals and reviews. In trial mode it works on what is stored in your browser, and can show sample orders. For real use, follow `supabase/SETUP.md`.
