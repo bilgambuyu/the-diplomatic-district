@@ -19,19 +19,28 @@ const Accounts = (() => {
     const auth = async p => { const { data, error } = await p; if (error) throw code(error); return data; };
     const here = q => location.origin + location.pathname + (q || "");
     const enter = async s => {
-      const same = api.user?.id === s?.user?.id; api.user = s?.user ? { id: s.user.id, email: s.user.email } : null;
+      const same = api.user?.id === s?.user?.id; api.user = s?.user ? { id: s.user.id, email: s.user.email, google: (s.user.app_metadata?.providers || []).includes("google"), password: (s.user.app_metadata?.providers || []).includes("email") } : null;
       if (!api.user) { api.profile = null; api.isAdmin = false; } else if (!same || !api.profile) { try { await rpc("claim_orders"); api.profile = await rpc("my_profile"); } catch { api.profile = api.profile || {}; } api.isAdmin = await rpc("is_admin").catch(() => false); }
     };
+    // Remembers, for this tab only, that the shopper left for Google and which page to open afterwards.
+    const TRIP = "tdd-google", trip = { set: v => { try { sessionStorage.setItem(TRIP, v); } catch {} }, take: () => { try { const v = sessionStorage.getItem(TRIP); sessionStorage.removeItem(TRIP); return v; } catch { return null; } } };
     Object.assign(api, {
+      // True once Google is switched on in Supabase, so the button never shows before it works.
+      googleReady: () => api.googleAsk ||= fetch(`${SHOP_CONFIG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: SHOP_CONFIG.supabaseKey } }).then(r => r.json()).then(d => !!d.external?.google).catch(() => { api.googleAsk = null; return false; }),
+      async signInGoogle(next) {
+        trip.set(next || "account");
+        try { await auth(db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: here(), queryParams: { prompt: "select_account" } } })); } catch (e) { trip.take(); throw e; }
+      },
       async init() {
         // Loaded only when accounts are switched on, so the preview stays light.
         await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "js/vendor/supabase.js" + VERSION; s.onload = ok; s.onerror = no; document.head.append(s); });
         db = window.supabase.createClient(SHOP_CONFIG.supabaseUrl, SHOP_CONFIG.supabaseKey, { auth: { flowType: "pkce" } });
-        const q = new URLSearchParams(location.search), reset = q.has("reset"), back = q.has("code");
+        const q = new URLSearchParams(location.search), reset = q.has("reset"), back = q.has("code"), came = back || q.has("error"), left = came ? trip.take() : null;
         const { data } = await db.auth.getSession(); await enter(data.session);
         // Calls to the service are made outside this callback, as the library requires.
         db.auth.onAuthStateChange((ev, s) => setTimeout(async () => { if (["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(ev)) { const was = api.user?.id; await enter(s); if (was !== api.user?.id) api.changed(); } }));
         if (q.has("reset") || back || q.has("error")) history.replaceState(null, "", location.pathname + location.hash);
+        if (left && !reset) { api.googleNext = /^[\w-]+$/.test(left) ? left : "account"; return api.user ? "google" : q.get("error") === "access_denied" ? "google-cancelled" : "google-failed"; }
         return reset ? (api.user ? "new-password" : "link-expired") : back || q.has("error") ? (api.user ? "welcome" : "link-expired") : null;
       },
       async signUp({ email, password, full_name }) { const d = await auth(db.auth.signUp({ email, password, options: { data: { full_name }, emailRedirectTo: here() } })); if (d.session) await enter(d.session); return { confirm: !d.session }; },

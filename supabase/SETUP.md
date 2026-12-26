@@ -12,6 +12,22 @@ You need a free account at https://supabase.com. It takes about 20 minutes.
 6. **Connect the shop.** Copy the project URL and the *publishable* (or *anon*) key into `js/config.js`. That key is meant to be public. **Never** use the secret or `service_role` key: it opens every customer's data.
 7. **Try it.** Register, confirm the email, place an order, find it under Your orders, then sign out and track it.
 
+## Turn on "Continue with Google"
+
+The button appears in the shop by itself once this is done. Until then it stays hidden.
+
+1. **Open Google Auth Platform** at https://console.cloud.google.com/auth and create a project for the shop.
+2. **Branding:** app name "The Diplomatic District", the support email, the home page and the privacy page. Under authorised domains, add `thediplomaticdistrict.com` and `bmexlmqrjgwdapwpoqvf.supabase.co`.
+3. **Audience:** External. Then publish the app, otherwise only test users can sign in.
+4. **Data access:** `openid`, `userinfo.email` and `userinfo.profile`. Nothing else is needed.
+5. **Clients:** create one of type Web application.
+   - Authorised JavaScript origins: `https://thediplomaticdistrict.com`, and the `www` address if it is used.
+   - Authorised redirect URI: `https://bmexlmqrjgwdapwpoqvf.supabase.co/auth/v1/callback`
+6. **Supabase:** Authentication, Sign In / Providers, Google. Switch it on, paste the client ID and client secret, save. The secret goes nowhere else, never into this repository.
+7. **Supabase:** Authentication, URL Configuration. Site URL and Redirect URLs must hold the shop's address.
+
+Someone who already registered with the same confirmed email gets the same account, with the same orders. That includes dashboard accounts, so protect their Google accounts with 2-step verification.
+
 ## Open the dashboard
 
 1. Register in the shop with your own email and confirm it.
