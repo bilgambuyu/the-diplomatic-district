@@ -3,5 +3,8 @@
 // While they are empty, the shop runs in preview mode: accounts and orders stay in one browser.
 const SHOP_CONFIG = {
   supabaseUrl: "",
-  supabaseKey: ""
+  supabaseKey: "",
+  // Paste the full address of each page, for example "https://www.instagram.com/your-name".
+  // Until then the icon shows, and tapping it says the page is coming soon.
+  social: { instagram: "", facebook: "", x: "", linkedin: "" }
 };

@@ -296,6 +296,14 @@ addEventListener("scroll", () => { const y = scrollY; if (Math.abs(y - lastY) < 
 addEventListener("hashchange", () => Motion.page(route));
 const pages = accountPages(S);
 Accounts.changed = () => { if (Accounts.user) S.signedIn(); else S.signedOut(); if (now) route(); };
+const SOCIAL = {
+  instagram: ["Instagram", `<rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="16.900" cy="7.100" r=".6" class="fill"/>`],
+  facebook: ["Facebook", `<path class="fill" d="M13.700 21v-7.700h2.600l.4-3h-3V8.400c0-.9.3-1.500 1.500-1.500h1.600V4.200c-.3 0-1.200-.1-2.300-.1-2.300 0-3.900 1.400-3.900 4v2.200H8v3h2.600V21z"/>`],
+  x: ["X", `<path d="M4 4l16 16M20 4L4 20"/><path d="M4 4h3.800L20 20h-3.800z" class="cut"/>`],
+  linkedin: ["LinkedIn", `<path class="fill" d="M4.500 9.300h3.200V20H4.500zM6.100 4a1.900 1.900 0 1 1 0 3.800 1.900 1.900 0 0 1 0-3.800zM9.900 9.300H13v1.500c.5-.9 1.600-1.800 3.200-1.800 3.300 0 3.900 2.200 3.900 5V20h-3.200v-5.300c0-1.300 0-2.900-1.800-2.900s-2 1.400-2 2.800V20H9.900z"/>`]
+};
+$("#social").innerHTML = Object.entries(SOCIAL).map(([k, [n, d]]) => { const u = SHOP_CONFIG.social?.[k], i = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return `<li>${/^https:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${n} (opens in a new tab)">${i}</a>` : `<button data-soon="${n}" aria-label="${n}, coming soon">${i}</button>`}</li>`; }).join("");
+$("#social").onclick = e => { const b = e.target.closest("[data-soon]"); if (b) toast(`Our ${b.dataset.soon} page is coming soon`); };
 const start = async s => { if (s?.form) form = s.form; if (s?.tryOn && bySku(s.tryOn)) tryOn = s.tryOn; drawHero(); let land = null; try { land = await Accounts.init(); } catch {} if (Accounts.user) S.signedIn(); else { drawUser(); sync(); }
   if (land === "welcome") { go("account", true); toast("Your email is confirmed. Welcome."); } else if (land) go(land, true); if (now === null) route(); loadStats(); Motion.done(); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ form, tryOn }));
