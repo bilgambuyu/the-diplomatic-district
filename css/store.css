@@ -198,9 +198,11 @@ dialog[open]::backdrop{animation:fade .25s}dialog[data-going]::backdrop{opacity:
 .bust{overflow:hidden}
 
 /* opening screen */
-@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(.92)}}@keyframes away{to{visibility:hidden}}@keyframes drape{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
-.load{position:fixed;inset:0;z-index:90;background:var(--navy);display:grid;place-content:center;justify-items:center;gap:20px;transition:transform .6s cubic-bezier(.65,0,.15,1);animation:away 0s 6s forwards}
-.load svg{animation:drape .6s cubic-bezier(.65,0,.15,1) both}.load i{width:84px;height:3px;border-radius:2px;background:var(--brass);transform-origin:left;animation:fill 1.6s cubic-bezier(.1,.7,.3,1) both}
+@keyframes fill{from{transform:scaleX(0);opacity:.55}to{transform:scaleX(.92);opacity:1}}@keyframes away{to{visibility:hidden}}@keyframes drape{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}@keyframes shimmer{from{transform:translateX(-140%)}to{transform:translateX(260%)}}
+.load{position:fixed;inset:0;z-index:90;isolation:isolate;overflow:hidden;background:radial-gradient(circle at 50% 42%,#23356f 0,#12204a 38%,#0b1430 100%);display:grid;place-content:center;justify-items:center;gap:24px;transition:transform .6s cubic-bezier(.65,0,.15,1);animation:away 0s 6s forwards}
+.load::before{content:"";position:absolute;inset:18%;z-index:-1;border:1px solid #e9b24a1c;border-radius:50%;box-shadow:0 0 0 48px #e9b24a08,0 0 0 96px #e9b24a05;transform:scaleX(1.4)}
+.load img{width:min(82vw,360px);height:auto;animation:drape .7s cubic-bezier(.65,0,.15,1) both;filter:drop-shadow(0 12px 24px #00000026)}
+.load i{position:relative;width:min(180px,45vw);height:4px;border-radius:99px;overflow:hidden;background:#ffffff2b;transform-origin:left;animation:fill 1.6s cubic-bezier(.1,.7,.3,1) both}.load i::after{content:"";position:absolute;inset:0;width:42%;background:var(--brass);box-shadow:0 0 14px #e9b24acc;animation:shimmer 1.4s ease-in-out infinite}
 .load.gone{transform:translateY(-100%);pointer-events:none}.first:has(.load:not(.gone)) .say>*{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.load{display:none}}
 /* reviews */
