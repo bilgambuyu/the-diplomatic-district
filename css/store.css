@@ -197,7 +197,6 @@ dialog[open]::backdrop{animation:fade .25s}dialog[data-going]::backdrop{opacity:
 @media(prefers-reduced-motion:reduce){::backdrop,::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important;transition:none!important}}
 .bust{overflow:hidden}
 
-.first:has(.load:not(.gone)) .say>*{animation-play-state:paused}
 /* reviews */
 .stars{color:transparent;background:linear-gradient(90deg,#d99a1c calc(var(--r)*20%),#cdd2df 0);-webkit-background-clip:text;background-clip:text;letter-spacing:1px;white-space:nowrap}
 .rate{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;color:var(--soft)}.rate:empty{display:none}.rate b{color:var(--ink)}.info .rate{font-size:16px;margin-top:-8px}

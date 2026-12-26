@@ -305,7 +305,7 @@ const SOCIAL = {
 $("#social").innerHTML = Object.entries(SOCIAL).map(([k, [n, d]]) => { const u = SHOP_CONFIG.social?.[k], i = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return `<li>${/^https:\/\//.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" aria-label="${n} (opens in a new tab)">${i}</a>` : `<button data-soon="${n}" aria-label="${n}, coming soon">${i}</button>`}</li>`; }).join("");
 $("#social").onclick = e => { const b = e.target.closest("[data-soon]"); if (b) toast(`Our ${b.dataset.soon} page is coming soon`); };
 const start = async s => { if (s?.form) form = s.form; if (s?.tryOn && bySku(s.tryOn)) tryOn = s.tryOn; drawHero(); let land = null; try { land = await Accounts.init(); } catch {} if (Accounts.user) S.signedIn(); else { drawUser(); sync(); }
-  if (land === "welcome") { go("account", true); toast("Your email is confirmed. Welcome."); } else if (land) go(land, true); if (now === null) route(); loadStats(); Motion.done(); };
+  if (land === "welcome") { go("account", true); toast("Your email is confirmed. Welcome."); } else if (land) go(land, true); if (now === null) route(); loadStats(); };
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ form, tryOn }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
 }

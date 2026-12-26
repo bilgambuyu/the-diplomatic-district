@@ -11,32 +11,17 @@ const Motion = (() => {
   let watch, turn = 0, tapped = null;
   const slug = () => (decodeURIComponent(location.hash).match(/^#item-(.+)$/) || [])[1] || null;
   let shown = slug();
-  // The opening screen leaves as soon as the first photo is ready: the line completes, then the panel lifts like a tie.
-  // A first visit sees it for at least 0.9 seconds, a reload only as long as loading takes, nobody longer than 4 seconds after this file runs.
-  const load = document.querySelector("#load"), again = load?.classList.contains("again");
-  let lift, over = false; const lifted = new Promise(r => lift = r);
-  const done = async () => {
-    if (over) return; over = true;
-    if (load && off()) load.remove();
-    else if (load) {
-      const b = load.querySelector("b"), from = getComputedStyle(b).transform;
-      if (!again) await b.animate([{ transform: from }, { transform: "scaleX(1)" }], { duration: 240, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
-      load.classList.add("gone"); setTimeout(() => load.remove(), 950); await new Promise(r => setTimeout(r, 200));
-    }
-    lift(); setTimeout(() => document.documentElement.classList.remove("first"), 1800);
-  };
-  setTimeout(done, 4000);
+  setTimeout(() => document.documentElement.classList.remove("first"), 1600);
   document.addEventListener("click", e => { tapped = e.target.closest?.(".card"); }, true);
 
   return {
     pop, rise,
-    done() { const img = !document.querySelector(".hero")?.hidden && document.querySelector("#bust img"); if (off()) return done(); Promise.all([img && ready(img), new Promise(r => setTimeout(r, again ? 0 : Math.max(0, 660 - (performance.now() - (window.openedAt || 0)))))]).then(done); },
     // The chosen tie unrolls over the last one, from the knot down.
     hero(box, html) {
       const old = box.firstElementChild, mine = ++turn; if (off()) { box.innerHTML = html; return; }
       const t = document.createElement("template"); t.innerHTML = html; const fresh = t.content.firstElementChild, img = one("img", fresh);
       fresh.style.clipPath = "inset(0 0 100% 0)"; if (old) { old.inert = true; old.setAttribute("aria-hidden", "true"); } box.append(fresh);
-      Promise.all([ready(img), old || lifted]).then(() => {
+      ready(img).then(() => {
         fresh.style.clipPath = ""; if (mine !== turn) return;
         const a = fresh.animate([{ clipPath: "inset(0 0 100% 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: old ? 620 : 820, easing: DROP });
         img.animate([{ transform: "translateY(-7%) scale(1.09)" }, { transform: "none" }], { duration: old ? 900 : 1150, easing: OUT });
