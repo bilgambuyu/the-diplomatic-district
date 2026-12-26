@@ -10,9 +10,9 @@ function helpPages(S, pages) {
       ["How do I know my order went through?", `You see your order number straight away, and the order appears under <a href="#orders">Your orders</a>.`],
       ["Can I change an order?", `Not directly. Until we confirm it, you can <a href="#cancel-order">cancel it</a> and order again.`]]],
     ["Payment", [
-      ["How do I pay?", paying ? "By card, on Stripe’s secure page. We never see your card details." : "Online payment isn’t open yet. No money is taken for orders placed now."]]],
+      ["How do I pay?", paying ? "By card on Stripe’s secure payment page. The shop does not see or store your full card number." : "Payment is currently unavailable. Please try again later."]]],
     ["Delivery", [
-      ["What does delivery cost?", `Standard delivery is ${eur(D.standard)}, and free from ${eur(D.freeFrom)}. Express is ${eur(D.express)}.`],
+      ["What does delivery cost?", `Delivery across Austria normally takes 7–10 days. Standard delivery is ${eur(D.standard)}, free in Vienna and free from ${eur(D.freeFrom)} elsewhere. Express is ${eur(D.express)}.`],
       ["Where is my order?", `Open it under <a href="#orders">Your orders</a>, or <a href="#track">track it</a> with your order number and email. Tracking details appear there once we’ve added them.`]]],
     ["Cancelling and returns", [
       ["Can I cancel my order?", `Yes, online, until we confirm it. <a href="#cancel-order">Cancel an order</a>.`],

@@ -110,7 +110,7 @@ const Accounts = (() => {
       const d = read(), had = d.orders.find(o => o.key === key); if (had) return had;
       const abc = "23456789ABCDEFGHJKMNPQRSTUVWXYZ", r = [...crypto.getRandomValues(new Uint8Array(10))].map(x => abc[x % 31]).join("");
       const lines = items.map(i => { const p = PRODUCTS.find(x => x.sku === i.sku); return { sku: p.sku, name: p.name, size: i.size, qty: i.qty, price_cents: Math.round(p.price * 100) }; });
-      const sum = lines.reduce((s, l) => s + l.qty * l.price_cents, 0), S = SAMPLE_DELIVERY, sc = Math.round(100 * (ship === "express" ? S.express : sum >= S.freeFrom * 100 ? 0 : S.standard));
+      const sum = lines.reduce((s, l) => s + l.qty * l.price_cents, 0), S = SAMPLE_DELIVERY, vienna = /^(vienna|wien)$/i.test(contact.city?.trim() || ""), sc = Math.round(100 * (ship === "express" ? S.express : vienna || sum >= S.freeFrom * 100 ? 0 : S.standard));
       const o = { ...contact, email: mail(contact.email), key, owner: api.user?.id || null, number: `DD-${r.slice(0, 5)}-${r.slice(5)}`, created_at: new Date().toISOString(), paid: false, ship_method: ship, items: lines, items_cents: sum, ship_cents: sc, total_cents: sum + sc, carrier: "", tracking_number: "", tracking_url: "", events: [] };
       step(o, "received"); d.orders.push(o); write(d); return o;
     },

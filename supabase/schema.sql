@@ -187,7 +187,7 @@ begin
     sum_cents := sum_cents + q * pr.price_cents;
   end loop;
   select * into st from public.shop_settings;
-  ship := case when p_ship = 'express' then st.express_cents when sum_cents >= st.free_from_cents then 0 else st.standard_cents end;
+  ship := case when p_ship = 'express' then st.express_cents when lower(trim(p_contact ->> 'city')) in ('vienna', 'wien') and lower(trim(p_contact ->> 'country')) = 'austria' then 0 when sum_cents >= st.free_from_cents then 0 else st.standard_cents end;
   update public.orders set items_cents = sum_cents, ship_cents = ship, total_cents = sum_cents + ship where id = o.id returning * into o;
   return jsonb_build_object('number', o.number, 'total_cents', o.total_cents);
 exception when unique_violation then
