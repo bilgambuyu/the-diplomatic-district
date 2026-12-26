@@ -58,3 +58,7 @@ Customers can register, sign in, log out, reset a password, add a profile photo 
 ## Motion
 
 Animations live in `js/motion.js` and the last part of `css/store.css`. Keep them short, never looping, and off when the device asks for less motion.
+
+## Outfits and size guide
+
+`js/outfits.js` holds the five occasions, the pieces and their swaps, which ties and shoes suit each suit colour, and the size guide. Sizes in the guide are general EU sizes: replace them with the maker's own.

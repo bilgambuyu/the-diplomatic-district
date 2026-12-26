@@ -74,7 +74,7 @@ function openBag() { drawBag(); if (!bagD.open) bagD.showModal(); }
 function drawHero() {
   const p = bySku(tryOn);
   $("#swatches").innerHTML = inCat("ties").map(t => `<button data-try="${t.sku}" aria-pressed="${t.sku === tryOn}" aria-label="${esc(t.name)}">${picture(t, "", "58px")}</button>`).join("");
-  $("#heroBuy").innerHTML = `<p>${esc(p.name)}, ${priceText(p.price)}</p><div><button class="btn" data-add="${p.sku}">Add this set</button><a class="btn alt" href="#shop">Shop everything</a></div>`;
+  $("#heroBuy").innerHTML = `<p>${esc(p.name)}, ${priceText(p.price)}</p><div><button class="btn" data-add="${p.sku}">Add this set</button><a class="btn alt" href="#outfits">Find an outfit</a></div>`;
   Motion.hero($("#bust"), `<a href="#item-${p.slug}">${picture(p, p.name, "(max-width:700px) 100vw, 600px", true)}</a>`);
 }
 const wearList = c => `<ul class="wear">${c.wear.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join("")}</ul>`;
@@ -94,9 +94,10 @@ function showMore() {
 }
 function home(back) {
   if (!back) home.n = FIRST;
-  view.innerHTML = `<section class="sec"><div class="wrap"><div class="head"><h2>Shop by category</h2><a href="#shop">Shop all</a></div><div class="tiles">${CATEGORIES.filter(c => inCat(c.id).length).map(c => `<a class="tile" href="#shop-${c.id}"><span class="pic">${picture(inCat(c.id)[0], "", "(max-width:700px) 23vw, 290px")}</span><b>${c.name}</b><small>${c.note}</small></a>`).join("")}</div></div></section>
+  view.innerHTML = `<section class="sec"><div class="wrap"><div class="head"><div><h2>What’s the occasion?</h2><p class="under">Pick one and get a complete outfit you can change.</p></div></div>${outfits.tiles()}</div></section>
+<section class="sec tight"><div class="wrap"><div class="head"><h2>Shop by category</h2><a href="#shop">Shop all</a></div><div class="tiles">${CATEGORIES.filter(c => inCat(c.id).length).map(c => `<a class="tile" href="#shop-${c.id}"><span class="pic">${picture(inCat(c.id)[0], "", "(max-width:700px) 23vw, 290px")}</span><b>${c.name}</b><small>${c.note}</small></a>`).join("")}</div></div></section>
 <section class="sec tight"><div class="wrap"><div class="head"><h2>A good place to start</h2></div><div class="grid" id="homeGrid">${homeList().slice(0, home.n).map(card).join("")}</div><div class="showmore" id="homeMore">${moreHtml()}</div></div></section>
-${rail("Suits for every occasion", "#shop-suits", "All suits", ["TDD-720", "TDD-725", "TDD-714", "TDD-721", "TDD-701", "TDD-738", "TDD-710", "TDD-733"].map(bySku).filter(Boolean))}${rail("Shoes for long receptions", "#shop-shoes", "All shoes", inCat("shoes").slice(0, 8))}${rail("On the wrist", "#shop-watches", "All watches", inCat("watches"), "night")}${recent()}
+${recent()}
 <section class="facts"><div class="wrap"><div><h3>Delivery</h3><p>Standard ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}.</p></div><div><h3>14 days to change your mind</h3><p>Withdraw online in two steps, without giving a reason.</p></div><div><h3>Not sure what to wear?</h3><p><a href="#dress-codes">Read the dress codes</a> in plain words.</p></div></div></section>`;
 }
 
@@ -134,21 +135,21 @@ function shop(cat, codeId) {
 /* product */
 function item(slug) {
   const p = PRODUCTS.find(x => x.slug === slug); if (!p) return missing();
-  const c = CATEGORIES.find(x => x.id === p.cat), used = new Set([p.cat]);
-  const more = PRODUCTS.filter(x => x.codes.some(y => p.codes.includes(y))).filter(x => !used.has(x.cat) && used.add(x.cat)).slice(0, 4), like = inCat(p.cat).filter(x => x !== p).slice(0, 8);
+  const c = CATEGORIES.find(x => x.id === p.cat), more = outfits.goesWith(p), like = inCat(p.cat).filter(x => x !== p).slice(0, 8);
   const buy = `<button class="btn br" data-buy ${p.price == null ? "disabled" : ""}>Add to bag</button>`;
   view.innerHTML = `<section class="sec one"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="#shop">Shop</a> <span>/</span> <a href="#shop-${c.id}">${c.name}</a></nav><div class="prod"><div><button class="shot" data-zoom aria-label="Tap to enlarge the photo of ${esc(p.name)}">${picture(p, p.name, "(max-width:700px) 100vw, 680px", true)}<span>Tap to enlarge</span></button>${p.photos.length > 1 ? `<div class="gallery" id="gallery" role="group" aria-label="More photos of ${esc(p.name)}">${p.photos.map((f, i) => `<button type="button" data-photo="${i}" aria-label="View photo ${i + 1}" aria-pressed="${i === 0}"><img src="${f.replace(/\.webp$/, "-s.webp")}" alt="" width="72" height="72" loading="lazy"></button>`).join("")}</div>` : ""}</div>
 <div class="info"><h1>${esc(p.name)}</h1><p class="rate" data-rate="${p.sku}" data-full>${rate(p.sku, true)}</p><p class="price">${priceText(p.price)}</p><p>${esc(p.line)}</p>
-${p.sizes ? `<div id="sizes"><p class="lab"><b>Size</b> <span class="small">${["shoes", "suits"].includes(p.cat) ? "EU sizes" : ""}</span></p>${sizeBtns(p, "data-opt", sel.opt)}<p class="err" id="sizeErr" role="alert" hidden>Choose a size first</p></div>` : ""}
+${p.sizes ? `<div id="sizes"><p class="lab"><b>Size</b> <span class="small">${["shoes", "suits"].includes(p.cat) ? "EU sizes" : ""}</span>${outfits.hasGuide(p.cat) ? `<button class="link" id="guideBtn">Find my size</button>` : ""}</p>${sizeBtns(p, "data-opt", sel.opt)}<p class="err" id="sizeErr" role="alert" hidden>Choose a size first</p></div>` : ""}
 <div class="buy" id="buyRow"><div class="qty"><button data-q="-1" aria-label="One fewer">−</button><span id="qn" aria-live="polite">${sel.qty}</span><button data-q="1" aria-label="One more">+</button></div>${buy}</div>
 <button class="btn alt savebtn" data-save="${p.sku}" aria-pressed="${saved.includes(p.sku)}">${heart}<span>Save for later</span></button>
-<ul class="promise"><li>Standard delivery ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}</li><li>14 days to change your mind</li></ul>
+<ul class="promise"><li>${p.price >= SAMPLE_DELIVERY.freeFrom ? "Free standard delivery on this item" : `Standard delivery ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}`}</li><li>14 days after delivery to change your mind, no reason needed</li><li><a href="#delivery">Delivery and returns</a></li></ul>
 <h2 class="sub">Details</h2><dl>${p.facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}<dt>Item number</dt><dd>${p.sku}</dd><dt>Manufacturer</dt><dd>${esc(p.maker || "To be added before launch")}</dd><dt>EU contact</dt><dd>${esc(p.responsible || "To be added before launch")}</dd></dl>
 <div><h2 class="sub">Right for</h2><div class="chips">${p.codes.map(x => `<a href="#for-${x}">${CODES.find(y => y.id === x).name}</a>`).join("")}</div></div></div></div></div></section>
 <section class="sec" id="reviews"><div class="wrap"><h2>Customer reviews</h2><div id="rv"><p class="small" role="status">Loading…</p></div></div></section>
-<section class="sec mist"><div class="wrap"><div class="head"><h2>Complete the look</h2></div><div class="grid">${more.map(card).join("")}</div></div></section>${like.length ? rail(`More ${c.name.toLowerCase()}`, `#shop-${c.id}`, "See all", like) : ""}${recent(p.sku)}
+<section class="sec mist"><div class="wrap"><div class="head"><h2>${["suits", "ties", "shoes", "shirts"].includes(p.cat) ? "Wear it with" : "Goes well with"}</h2><a href="#outfits">Build a full outfit</a></div><div class="grid">${more.map(card).join("")}</div></div></section>${like.length ? rail(`More ${c.name.toLowerCase()}`, `#shop-${c.id}`, "See all", like) : ""}${recent(p.sku)}
 <div class="stick" id="stick"><div><b>${esc(p.name)}</b><span>${priceText(p.price)}</span></div>${buy}</div>`;
   pages.reviews(p); loadStats();
+  const gb = $("#guideBtn"); if (gb) gb.onclick = () => outfits.openGuide(p, s => { const b = $(`[data-opt="${s}"]`); b?.click(); b?.focus(); });
   seen = [p.sku, ...seen.filter(x => x !== p.sku)].slice(0, 9); keep("tdd-seen", seen);
   item.io?.disconnect(); const st = $("#stick"); st.inert = true;
   item.io = new IntersectionObserver(([e]) => { const on = !e.isIntersecting; st.classList.toggle("on", on); st.inert = !on; }); item.io.observe($("#buyRow"));
@@ -207,16 +208,16 @@ function withdraw() {
 const TEXT = {
   delivery: ["Delivery & returns", `<p>Sample terms, to be replaced with your own.</p><h2>Delivery</h2><p>Standard ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}. Express ${eur(SAMPLE_DELIVERY.express)}.</p><h2>Returns</h2><p>Customers in the EU can withdraw within 14 days of delivery. <a href="#withdraw">Start a withdrawal</a>.</p>`],
   imprint: ["Imprint", "<p>To be completed before launch: business name, legal form, address, email, phone, company register and VAT number, and trade authority.</p>"],
-  privacy: ["Privacy", `<p>To be completed before launch, together with the payment, email and hosting providers you choose.</p><h2>In this preview</h2><p>${Accounts.live ? "Your bag and recently viewed items stay in your own browser. If you register or order, your name, email, phone number, profile photo, address, saved items, orders and reviews are stored in the shop’s database. You can delete your account under My details." : "Everything stays in your own browser: your bag, saved items, preview account and trial orders. Passwords are not saved."}</p>`],
+  privacy: ["Privacy", `<p>To be completed before launch, together with the payment, email and hosting providers you choose.</p><h2>In this preview</h2><p>${Accounts.live ? "Your bag, sizes and recently viewed items stay in your own browser. If you register or order, your name, email, phone number, profile photo, address, saved items, orders and reviews are stored in the shop’s database. You can delete your account under My details." : "Everything stays in your own browser: your bag, saved items, sizes, preview account and trial orders. Passwords are not saved."}</p>`],
   terms: ["Terms", "<p>To be completed before launch. Have them checked by a lawyer or your chamber of commerce.</p>"]
 };
 /* accounts: pages live in account-pages.js */
 const go = (h, replace) => { forward = true; if (location.hash === "#" + h) route(); else if (replace) location.replace("#" + h); else location.hash = h; };
 function drawUser() { const u = Accounts.user, a = $("#userA"); a.href = u ? "#account" : "#sign-in"; a.setAttribute("aria-label", u ? "Your account" : "Sign in"); a.classList.toggle("on", !!u); const ph = u && Accounts.profile?.photo; a.classList.toggle("pic", !!ph); $("svg", a).style.display = ph ? "none" : ""; $("img", a)?.remove(); if (ph) a.insertAdjacentHTML("beforeend", `<img src="${esc(ph)}" alt="" width="32" height="32">`); $$(".out").forEach(b => b.hidden = !u); $$("[data-user]").forEach(e => { e.textContent = u ? "Your account" : "Sign in or register"; e.setAttribute("href", u ? "#account" : "#sign-in"); }); }
 const S = {
-  $, $$, esc, eur, view, picture, bySku, toast, add, openBag, go, get form() { return form; }, focusTitle: () => focusTitle(), withdrawFor: null, trackFor: null, drawUser: () => drawUser(), stars, loadStats,
+  X, sizeBtns, $, $$, esc, eur, view, picture, bySku, toast, add, openBag, go, get form() { return form; }, focusTitle: () => focusTitle(), withdrawFor: null, trackFor: null, drawUser: () => drawUser(), stars, loadStats,
   signedIn() { saved = [...new Set([...saved, ...(Accounts.profile?.saved || [])])].filter(bySku); drawUser(); sync(); },
-  signedOut() { saved = []; seen = []; keep("tdd-seen", seen); form = {}; drawUser(); sync(); }
+  signedOut() { outfits.forget(); saved = []; seen = []; keep("tdd-seen", seen); form = {}; drawUser(); sync(); }
 };
 const missing = () => { view.innerHTML = `<section class="sec"><div class="wrap empty"><h1>We can’t find that page</h1><a class="btn" href="#shop">Shop all</a></div></section>`; };
 
@@ -233,12 +234,12 @@ function route() {
     if (back?.filt) filt = back.filt; else if (h !== "search") filt = noFilt();
     if (h !== "search") $("#q").value = ""; else { if (!filt.q) filt.q = $("#q").value.trim(); $("#q").value = filt.q; }
   }
-  now = h; forward = false; hero.hidden = h !== "home"; closeAll(); item.io?.disconnect();
+  now = h; forward = false; hero.hidden = h !== "home"; closeAll(); item.io?.disconnect(); outfits.leave();
   const [, kind, id] = h.match(/^(shop|for|item)-(.+)$/) || [];
   if (h === "home") home(back); else if (h === "shop" || h === "search") shop(); else if (kind === "shop" && CATEGORIES.some(c => c.id === id)) shop(id); else if (kind === "for" && CODES.some(c => c.id === id)) shop(null, id);
-  else if (kind === "item") item(id); else if (h === "saved") savedPage(); else if (h === "dress-codes") codesPage(); else if (h === "checkout") checkout(); else if (h === "withdraw") withdraw(); else if (pages.route(h)) ;
+  else if (kind === "item") item(id); else if (h === "saved") savedPage(); else if (h === "dress-codes") codesPage(); else if (h === "checkout") checkout(); else if (h === "withdraw") withdraw(); else if (pages.route(h) || outfits.route(h)) ;
   else if (TEXT[h]) view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>${TEXT[h][0]}</h1>${TEXT[h][1]}</div></section>`; else missing();
-  $$("#cats a").forEach(a => a.getAttribute("href") === "#" + h ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  $$("#cats a").forEach(a => a.getAttribute("href") === (h.startsWith("outfit-") ? "#outfits" : "#" + h) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   const t = $("h1", view); document.title = h === "home" || !t ? "The Diplomatic District" : `${t.textContent}, The Diplomatic District`;
   $(".jump [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
   if (changed && !first) { scrollTo(0, back?.y || 0); focusTitle(); }
@@ -294,7 +295,7 @@ let lastY = 0;
 addEventListener("scroll", () => { const y = scrollY; if (Math.abs(y - lastY) < 8) return; $(".top").classList.toggle("away", small.matches && y > lastY && y > 160 && !$("#cats").classList.contains("open") && document.activeElement !== $("#q")); lastY = y; }, { passive: true });
 
 addEventListener("hashchange", () => Motion.page(route));
-const pages = accountPages(S);
+const pages = accountPages(S), outfits = outfitPages(S);
 Accounts.changed = () => { if (Accounts.user) S.signedIn(); else S.signedOut(); if (now) route(); };
 const SOCIAL = {
   instagram: ["Instagram", `<rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="16.900" cy="7.100" r=".6" class="fill"/>`],
