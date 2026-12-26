@@ -9,7 +9,7 @@ const Accounts = (() => {
   const FLOW = ["received", "confirmed", "packed", "shipped", "delivered"];
 
   if (live) {
-    let db;
+    let db, greeted;
     const code = e => {
       const m = `${e?.code || ""} ${e?.message || ""}`;
       for (const [r, c] of [[/invalid.*(credential|login)/i, "credentials"], [/not.?confirmed/i, "unconfirmed"], [/rate|too many|429/i, "slow"], [/weak|at least|password should/i, "weak"], [/same.?password|different from the old/i, "same"], [/too_late/, "too_late"], [/not_found/, "not_found"], [/not_bought/, "not_bought"], [/unavailable/, "unavailable"], [/not_admin/, "not_admin"], [/invalid$/, "invalid"], [/sign_in|jwt|session/i, "sign_in"]]) if (r.test(m)) return fail(c);
@@ -21,6 +21,8 @@ const Accounts = (() => {
     const enter = async s => {
       const same = api.user?.id === s?.user?.id; api.user = s?.user ? { id: s.user.id, email: s.user.email, google: (s.user.app_metadata?.providers || []).includes("google"), password: (s.user.app_metadata?.providers || []).includes("email") } : null;
       if (!api.user) { api.profile = null; api.isAdmin = false; } else if (!same || !api.profile) { try { await rpc("claim_orders"); api.profile = await rpc("my_profile"); } catch { api.profile = api.profile || {}; } api.isAdmin = await rpc("is_admin").catch(() => false); }
+      // New customers get one welcome email. The server decides; the shop never waits for it.
+      if (s?.access_token && api.profile && api.profile.welcomed_at === null && greeted !== s.user.id) { greeted = s.user.id; fetch(`${SHOP_CONFIG.supabaseUrl}/functions/v1/welcome-email`, { method: "POST", headers: { apikey: SHOP_CONFIG.supabaseKey, Authorization: `Bearer ${s.access_token}` } }).catch(() => {}); }
     };
     // Remembers, for this tab only, that the shopper left for Google and which page to open afterwards.
     const TRIP = "tdd-google", trip = { set: v => { try { sessionStorage.setItem(TRIP, v); } catch {} }, take: () => { try { const v = sessionStorage.getItem(TRIP); sessionStorage.removeItem(TRIP); return v; } catch { return null; } } };

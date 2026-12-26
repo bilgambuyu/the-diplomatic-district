@@ -28,6 +28,20 @@ The button appears in the shop by itself once this is done. Until then it stays 
 
 Someone who already registered with the same confirmed email gets the same account, with the same orders. That includes dashboard accounts, so protect their Google accounts with 2-step verification.
 
+## Turn on the emails
+
+Customers who register with an email address first get "Confirm your email" from Supabase. Everyone, Google customers included, then gets one welcome email the first time they are signed in.
+
+1. **Email service.** Create an account at https://resend.com, add the domain `thediplomaticdistrict.com`, and copy the DNS records it shows to wherever the domain is managed. Add them; do not remove or change the existing ones. Wait for "Verified".
+2. **Key.** In Resend, create an API key with sending access only. Treat it like a password.
+3. **Confirmation email.** In Supabase, Authentication, SMTP settings, switch on custom SMTP: host `smtp.resend.com`, port `465`, user `resend`, password = the API key, sender `support@thediplomaticdistrict.com`, name `The Diplomatic District`. Without this, Supabase writes only to members of the project's own team.
+4. **Its design.** Authentication, Email templates, Confirm sign up: subject `Confirm your email for The Diplomatic District`, body = all of `supabase/emails/confirm-signup.html`.
+5. **Database.** Run `supabase/welcome.sql` in SQL Editor. Existing customers are marked as welcomed, so they get nothing.
+6. **Welcome email.** Edge Functions, deploy a new function named exactly `welcome-email` with the contents of `supabase/functions/welcome-email/index.ts`. Switch off "Verify JWT": the function checks the customer itself.
+7. **Secret.** Edge Functions, Secrets: add `RESEND_API_KEY`.
+
+If an email cannot be sent, the shop tries again at the customer's next visit. The reason is in the function's logs.
+
 ## Open the dashboard
 
 1. Register in the shop with your own email and confirm it.
