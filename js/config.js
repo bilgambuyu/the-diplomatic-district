@@ -7,6 +7,8 @@ const SHOP_CONFIG = {
   // Card payment through Stripe Checkout. The secret key and the webhook secret
   // live only in Supabase Edge Function secrets, never here.
   paymentsEnabled: false,
+  // Shown on the Help and support page. Use the shop's own address, not a private one.
+  supportEmail: "",
   // Paste the full address of each page, for example "https://www.instagram.com/your-name".
   // Until then the icon shows, and tapping it says the page is coming soon.
   social: { instagram: "", facebook: "", x: "", linkedin: "" }

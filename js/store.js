@@ -224,7 +224,7 @@ function withdraw() {
   };
 }
 const TEXT = () => ({
-  delivery: ["Delivery & returns", `<p>Sample terms, to be replaced with your own.</p><h2>Delivery</h2><p>Standard ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}. Express ${eur(SAMPLE_DELIVERY.express)}.</p><h2>Returns</h2><p>Customers in the EU can withdraw within 14 days of delivery. <a href="#withdraw">Start a withdrawal</a>.</p>`],
+  delivery: ["Delivery & returns", `<p>Sample terms, to be replaced with your own.</p><h2>Delivery</h2><p>Standard ${eur(SAMPLE_DELIVERY.standard)}, free from ${eur(SAMPLE_DELIVERY.freeFrom)}. Express ${eur(SAMPLE_DELIVERY.express)}.</p><h2>Returns</h2><p>Customers in the EU can withdraw within 14 days of delivery. <a href="#withdraw">Start a withdrawal</a>.</p><p>Not confirmed yet? <a href="#cancel-order">Cancel the order</a> instead.</p><p>More answers in the <a href="#faq">FAQ</a>.</p>`],
   imprint: ["Imprint", "<p>To be completed before launch: business name, legal form, address, email, phone, company register and VAT number, and trade authority.</p>"],
   privacy: ["Privacy", `<p>To be completed before launch, together with the payment, email and hosting providers you choose.</p><h2>In this preview</h2><p>${Accounts.live ? "Your bag and recently viewed items stay in your own browser. If you register or order, your name, email, phone number, profile photo, address, saved items, orders and reviews are stored in the shop’s database. You can delete your account under My details." : "Everything stays in your own browser: your bag, saved items, preview account and trial orders. Passwords are not saved."}</p>`],
   terms: ["Terms", "<p>To be completed before launch. Have them checked by a lawyer or your chamber of commerce.</p>"]
@@ -275,7 +275,7 @@ function route() {
   now = h; forward = false; hero.hidden = h !== "home"; document.body.classList.toggle("adm", h === "admin" || h.startsWith("admin-")); closeAll(); item.io?.disconnect();
   const [, kind, id] = h.match(/^(shop|for|item)-(.+)$/) || [];
   if (h === "home") home(back); else if (h === "shop" || h === "search") shop(); else if (kind === "shop" && CATEGORIES.some(c => c.id === id)) shop(id); else if (kind === "for" && CODES.some(c => c.id === id)) shop(null, id);
-  else if (kind === "item") item(id); else if (h === "saved") savedPage(); else if (h === "dress-codes") codesPage(); else if (h === "checkout") checkout(); else if (h === "withdraw") withdraw(); else if (pages.route(h)) ;
+  else if (kind === "item") item(id); else if (h === "saved") savedPage(); else if (h === "dress-codes") codesPage(); else if (h === "checkout") checkout(); else if (h === "withdraw") withdraw(); else if (Object.hasOwn(helpP, h)) helpP[h](); else if (pages.route(h)) ;
   else if (h.startsWith("payment-success-") || h.startsWith("payment-cancelled-")) paymentReturn(h);
   else if (h === "admin" || h.startsWith("admin-")) dashboard(h);
   else if (TEXT()[h]) view.innerHTML = `<section class="sec"><div class="wrap prose"><h1>${TEXT()[h][0]}</h1>${TEXT()[h][1]}</div></section>`; else missing();
@@ -336,6 +336,7 @@ addEventListener("scroll", () => { const y = scrollY; if (Math.abs(y - lastY) < 
 
 addEventListener("hashchange", () => Motion.page(route));
 const pages = accountPages(S), help = productHelp(S);
+const helpP = helpPages(S, pages);
 Accounts.changed = () => { if (Accounts.user) S.signedIn(); else S.signedOut(); if (now) route(); };
 const SOCIAL = {
   instagram: ["Instagram", `<rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="16.900" cy="7.100" r=".6" class="fill"/>`],

@@ -66,3 +66,7 @@ Animations live in `js/motion.js` and the last part of `css/store.css`. Keep the
 ## Dashboard
 
 Open `#admin` while signed in. It covers orders, products, customers, withdrawals and reviews. In trial mode it works on what is stored in your browser, and can show sample orders. For real use, follow `supabase/SETUP.md`.
+
+## Help pages
+
+Help and support, FAQ and Cancel an order are in `js/help.js`. Set `supportEmail` in `js/config.js` to show the shop's contact address. Update the answers whenever delivery, payment or returns change.

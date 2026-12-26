@@ -76,7 +76,7 @@ ${o.tracking_number ? `<p class="box">${esc(o.carrier || "Carrier")}: <b>${esc(o
 ${!A.live && FLOW.indexOf(o.status) > -1 && o.status !== "delivered" ? `<p class="box small">Preview only: see what the customer sees next. <button class="link" data-next>Move to the next step</button></p>` : ""}</div>
 <div><h2 class="sub">Items</h2>${o.items.map(i => { const p = bySku(i.sku), t = `<h3>${esc(i.name)}</h3>`; return `<div class="line"><div class="pic">${thumb(i)}</div><div>${p ? `<a href="#item-${p.slug}">${t}</a>` : t}<p class="small">${i.size ? `Size ${esc(i.size)}, ` : ""}quantity ${i.qty}</p>${mine && p && o.status === "delivered" ? `<a class="small" href="#item-${p.slug}" data-rev aria-label="Review ${esc(i.name)}">Write a review</a>` : ""}</div><b>${cents(i.qty * i.price_cents)}</b></div>`; }).join("")}
 <div class="sum"><p><span>Items</span><span>${cents(o.items_cents)}</span></p><p><span>${o.ship_method === "express" ? "Express" : "Standard"} delivery</span><span>${o.ship_cents ? cents(o.ship_cents) : "Free"}</span></p><p class="tot"><span>Total</span><span>${cents(o.total_cents)}</span></p></div><p class="small">${o.paid ? "Paid" : "No payment has been taken."}</p>
-${mine ? `<h2 class="sub">Delivery to</h2><p>${[o.full_name, o.street, `${o.zip} ${o.city}`, o.country, o.phone].filter(Boolean).map(esc).join("<br>")}</p><div class="acts"><button class="btn" data-again>Buy again</button>${o.status === "received" ? `<button class="btn alt" data-cancel>Cancel order</button>` : ""}${canWithdraw(o) ? `<a class="btn alt" href="#withdraw" data-wd>Withdraw from contract</a>` : ""}</div>` : ""}</div></div>`;
+${mine ? `<h2 class="sub">Delivery to</h2><p>${[o.full_name, o.street, `${o.zip} ${o.city}`, o.country, o.phone].filter(Boolean).map(esc).join("<br>")}</p><div class="acts"><button class="btn" data-again>Buy again</button>${o.status === "received" ? `<button class="btn alt" data-cancel>Cancel order</button>` : ""}${canWithdraw(o) ? `<a class="btn alt" href="#withdraw" data-wd>Withdraw from contract</a>` : ""}</div><p class="small"><a href="#help">Need help with this order?</a></p>` : ""}</div></div>`;
   function wire(o, el, again) {
     const on = (s, f) => { const b = $(s, el); if (b) b.onclick = f; };
     on("[data-next]", async () => { await A.next(o.number); again(); });
@@ -139,7 +139,7 @@ ${mine ? `<h2 class="sub">Delivery to</h2><p>${[o.full_name, o.street, `${o.zip}
 
   const open = { "sign-in": signIn, register, forgot, "new-password": newPassword, "link-expired": expired, track }, mine = { account, orders, "my-details": details };
   return {
-    say, SAY, reviews, ask: n => { next = n; },
+    say, SAY, reviews, fill, canWithdraw, ask: n => { next = n; },
     // Returns true when it has drawn the page.
     route(h) {
       const o = h.match(/^order-(DD-[2-9A-Z]{5}-[2-9A-Z]{5})$/)?.[1];
