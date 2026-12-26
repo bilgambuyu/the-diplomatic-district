@@ -67,8 +67,6 @@ const Motion = (() => {
     },
     meter(bar, was) { if (bar && was != null && !off()) bar.animate([{ width: was }, { width: bar.style.width }], { duration: 520, easing: OUT }); },
     line(e) { if (e && !off()) e.animate([{ backgroundColor: "#e9b24a66" }, { backgroundColor: "#e9b24a00" }], { duration: 1300, delay: 260, easing: "ease-out", fill: "backwards" }); },
-    unroll(e) { if (e && !off()) e.animate([{ clipPath: "inset(0 0 100% 0)", transform: "scale(1.06)" }, { clipPath: "inset(0 0 0 0)", transform: "none" }], { duration: 520, easing: DROP }); },
-    lines(n) { all("#bag .line").slice(-n).forEach((e, i) => { this.line(e); rise([e], 0, 40, 0); }); },
     // Panels leave the way they came, then really close.
     shut(d) {
       if (off() || !d.open || d.dataset.going) { if (!d.dataset.going) d.close(); return; }

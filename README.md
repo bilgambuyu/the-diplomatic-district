@@ -59,6 +59,6 @@ Customers can register, sign in, log out, reset a password, add a profile photo 
 
 Animations live in `js/motion.js` and the last part of `css/store.css`. Keep them short, never looping, and off when the device asks for less motion.
 
-## Outfits and size guide
+## Size guide and matching pieces
 
-`js/outfits.js` holds the five occasions, the pieces and their swaps, which ties and shoes suit each suit colour, and the size guide. Sizes in the guide are general EU sizes: replace them with the maker's own.
+`js/product-help.js` holds the size guide and which ties, shoes and watches go with each suit colour. Sizes are general EU sizes: replace them with the maker's own.
