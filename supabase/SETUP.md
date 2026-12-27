@@ -42,6 +42,10 @@ Customers who register with an email address first get "Confirm your email" from
 
 If an email cannot be sent, the shop tries again at the customer's next visit. The reason is in the function's logs.
 
+## Emails about orders, to support@
+
+Run `supabase/orders-email.sql` in SQL Editor once `welcome-email` is deployed. support@ then gets "New order" when an order is placed and "Order paid" when Stripe confirms the payment. Send goods only after the second one. An email that cannot be sent is tried again every 10 minutes for 14 days.
+
 ## Open the dashboard
 
 1. Register in the shop with your own email and confirm it.
@@ -62,4 +66,4 @@ Use a long password that you use nowhere else: this account can see every custom
 
 ## Not included yet
 
-Online payment and order emails. Do not take real orders before payment, legal pages, prices and sizes are final.
+Order emails to customers. Do not take real orders before payment, legal pages, prices and sizes are final.

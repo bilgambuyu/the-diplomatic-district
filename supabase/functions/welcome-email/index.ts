@@ -1,6 +1,8 @@
 // Sends one welcome email to a customer whose email address is confirmed.
 // The shop calls this after sign-in. The address comes from the signed-in account,
 // never from the browser, so nobody can use it to write to other people.
+// It also tells support@ about orders. The database asks with an order number only;
+// each notice goes out once and only to support@. See supabase/orders-email.sql.
 // Secret needed: RESEND_API_KEY. Optional: MAIL_FROM.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -68,6 +70,8 @@ Privacy: ${SHOP}/#privacy`;
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const asked = await req.json().catch(() => null);
+  if (asked?.order) return await orderNotice(String(asked.order));
 
   const key = Deno.env.get("RESEND_API_KEY") || "", url = Deno.env.get("SUPABASE_URL") || "", service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   if (!key || !url || !service) return json({ error: "email_not_configured" }, 503);
@@ -97,3 +101,32 @@ Deno.serve(async (req) => {
   }
   return json({ sent: true });
 });
+
+async function orderNotice(number: string) {
+  const key = Deno.env.get("RESEND_API_KEY") || "", url = Deno.env.get("SUPABASE_URL") || "", service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!key || !url || !service) return json({ error: "email_not_configured" }, 503);
+  if (!/^DD-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(number)) return json({ error: "invalid" }, 400);
+  const admin = createClient(url, service);
+  const { data: due, error } = await admin.rpc("claim_order_email", { p_number: number });
+  if (error) return json({ error: "failed" }, 500);
+  if (!due) return json({ sent: false });
+  const mail = { from: `The Diplomatic District <${SUPPORT}>`, to: [SUPPORT], reply_to: due.order.email, ...orderLetter(due.kind, due.order) };
+  const res = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `order-${due.kind}-${number}` }, body: JSON.stringify(mail) }).catch(() => null);
+  if (res?.ok) return json({ sent: true });
+  console.error("order email not sent:", res ? `${res.status} ${(await res.text()).slice(0, 300)}` : "no connection");
+  await admin.rpc("release_order_email", { p_number: number, p_kind: due.kind });
+  return json({ error: "not_sent" }, 502);
+}
+
+export function orderLetter(kind: string, o: any) {
+  const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), eur = (c: number) => `€${(c / 100).toFixed(2)}`;
+  const paid = kind === "paid", title = paid ? "Order paid" : "New order", link = `${SHOP}/#admin-order-${o.number}`;
+  const state = paid ? "Paid by card. You can prepare it." : "Not paid yet. Wait for the “Order paid” email before you send anything.";
+  const items = o.items.map((i: any) => `${i.qty} × ${i.name}${i.size ? `, size ${i.size}` : ""} (${i.sku}): ${eur(i.qty * i.price_cents)}`);
+  const rows = [...items, `Delivery, ${o.ship_method}: ${eur(o.ship_cents)}`, `Total: ${eur(o.total_cents)}`];
+  const who = [o.full_name, o.email, `${o.city}, ${o.country}`];
+  const p = (t: string) => `<p style="margin:0 0 8px">${t}</p>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body style="margin:0;padding:24px;background:#eef1f8;font-family:Figtree,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#12204A"><div style="max-width:560px;margin:0 auto;padding:28px 32px;background:#ffffff;border-top:6px solid ${paid ? "#E9B24A" : "#12204A"};border-radius:12px"><h1 style="margin:0 0 6px;font-family:Poppins,Helvetica,Arial,sans-serif;font-size:26px">${title}</h1><p style="margin:0 0 20px">${esc(o.number)}<br><b>${state}</b></p>${rows.map((r) => p(esc(r))).join("")}<p style="margin:20px 0 8px"><b>Customer</b></p>${who.map((w) => p(esc(w))).join("")}<p style="margin:24px 0 0"><a href="${link}" style="display:inline-block;padding:14px 26px;background:#E9B24A;border-radius:8px;color:#0c1430;font-weight:bold;text-decoration:none">Open the order</a></p></div></body></html>`;
+  const text = [title, o.number, state, "", ...rows, "", "Customer", ...who, "", `Open the order: ${link}`].join("\n");
+  return { subject: `${title} ${o.number}, ${eur(o.total_cents)}`, html, text };
+}
