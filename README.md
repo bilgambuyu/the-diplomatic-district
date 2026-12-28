@@ -6,7 +6,7 @@ Online shop for formalwear: tie sets, shoes, shirts, watches, scarves, glasses a
 
 ## Run it
 
-Plain HTML, CSS and JavaScript, with no build step.
+Plain HTML, CSS and JavaScript. After a change, run `node tools/stamp.mjs`: it writes one page per product, category and article, so search engines can list them.
 
     python3 -m http.server 8000
 
@@ -22,6 +22,10 @@ Then open http://localhost:8000. Any static web host can serve this folder.
 | `js/store.js` | Pages, search, filters, bag, checkout and withdrawal form |
 | `img/` | Logos and product photos |
 | `brand/` | Full logo set in SVG and PNG |
+
+## Search engines
+
+Every public page has its own address, title, description and product data. `js/routes.js` holds the texts, `tools/pages.mjs` writes the pages and `sitemap.xml`. `_redirects` and `_headers` are settings for Netlify. Prices changed in the dashboard show in the shop at once; run `node tools/stamp.mjs` after changing `js/products.js` to match, so the saved pages agree.
 
 ## Photo rights
 

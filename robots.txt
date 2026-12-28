@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://thediplomaticdistrict.com/sitemap.xml

@@ -9,7 +9,7 @@ const Motion = (() => {
   const pop = (e, to = 1.3) => { if (e && !off()) e.animate([{ transform: "scale(1)" }, { transform: `scale(${to})`, offset: 0.35 }, { transform: "scale(.94)", offset: 0.7 }, { transform: "scale(1)" }], { duration: 420, easing: "ease-out" }); };
   const rise = (list, gap = 45, x = 0, y = 26) => { if (!off()) list.forEach((e, i) => e.animate([{ opacity: 0, transform: `translate(${x}px,${y}px)` }, { opacity: 1, transform: "none" }], { duration: 560, delay: Math.min(i, 11) * gap, easing: OUT, fill: "backwards" })); };
   let watch, turn = 0, tapped = null;
-  const slug = () => (decodeURIComponent(location.hash).match(/^#item-(.+)$/) || [])[1] || null;
+  const slug = () => (Routes.read(location).match(/^item-(.+)$/) || [])[1] || null;
   let shown = slug();
   setTimeout(() => document.documentElement.classList.remove("first"), 1600);
   document.addEventListener("click", e => { tapped = e.target.closest?.(".card"); }, true);
@@ -31,10 +31,10 @@ const Motion = (() => {
     // A product photo grows into its page, and shrinks back into the list on the way back.
     page(draw) {
       const to = slug(), was = shown; shown = to; if (off() || !document.startViewTransition) return draw();
-      const cardOf = s => all(".card").find(c => seen(one(".pic", c)) && one(`a[href="#item-${CSS.escape(s)}"]`, c));
+      const cardOf = s => all(".card").find(c => seen(one(".pic", c)) && one(`a[href="${L("item-" + s)}"]`, c));
       const shot = one(".shot img"), mark = (e, on) => { if (e) e.style.viewTransitionName = on ? "photo" : ""; };
       let from = null;
-      if (to) { const c = tapped?.isConnected && one(`a[href="#item-${CSS.escape(to)}"]`, tapped) ? tapped : cardOf(to); from = c && one(".pic", c); if (!seen(from)) from = null; }
+      if (to) { const c = tapped?.isConnected && one(`a[href="${L("item-" + to)}"]`, tapped) ? tapped : cardOf(to); from = c && one(".pic", c); if (!seen(from)) from = null; }
       else if (was && seen(shot)) from = shot;
       mark(from, true); let next = null;
       const vt = document.startViewTransition(() => {

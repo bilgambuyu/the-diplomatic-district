@@ -23,17 +23,17 @@ function helpPages(S, pages) {
       ["Can I swap for another size?", "Withdraw from the order, then order the size you need."]]],
     ["Sizes", [
       ["How do I find my size?", `Open a suit, shirt or pair of shoes and choose “Find my size”. It uses general EU sizes, so a piece can fit slightly differently.`],
-      ["What should I wear to an event?", `Our <a href="#dress-codes">dress code guide</a> explains each one.`]]],
+      ["What should I wear to an event?", `Our <a href="dress-codes/">dress code guide</a> explains each one.`]]],
     ["Your account", [
       ["I forgot my password", `<a href="#forgot">Ask for a new one</a> with the email you registered.`],
       ["How do I change my details or delete my account?", `Both are under <a href="#my-details">My details</a>.`],
       ["Who can write reviews?", "Only customers who received the item from us."]]]
-  ].map(([t, q]) => `<h2>${t}</h2><div class="faq">${q.map(([a, b]) => `<details><summary>${a}</summary><p>${b}</p></details>`).join("")}</div>`).join("")}<p>Didn’t find your answer? <a href="#help">Go to help and support</a>.</p>`);
+  ].map(([t, q]) => `<h2>${t}</h2><div class="faq">${q.map(([a, b]) => `<details><summary>${a}</summary><p>${b}</p></details>`).join("")}</div>`).join("")}<p>Didn’t find your answer? <a href="help/">Go to help and support</a>.</p>`);
 
   const help = () => page(`<h1>Help and support</h1><p>Choose a topic or contact the team. For order questions, include your order number.</p><ul class="hlist">${[
     ["track", "Track an order", "See where it is now"], ["cancel-order", "Cancel an order", "Before we confirm it"], ["withdraw", "Withdraw from a contract", "Up to 14 days after delivery"],
     ["delivery", "Delivery and returns", "Prices and how returns work"], ["dress-codes", "Dress codes", "What to wear to each event"], [A.user ? "my-details" : "sign-in", A.user ? "Your details" : "Sign in or register", A.user ? "Address, phone, password" : "Manage orders and your account"], [A.user ? "faq" : "faq", "FAQ", "Ordering, payment, sizes"]
-  ].map(([h, t, s]) => `<li><a href="#${h}"><b>${t}</b><span>${s}</span></a></li>`).join("")}</ul>
+  ].map(([h, t, s]) => `<li><a href="${L(h)}"><b>${t}</b><span>${s}</span></a></li>`).join("")}</ul>
 <h2>Contact us</h2><p>Write to <a href="mailto:${esc(mail)}">${esc(mail)}</a> or call <a href="tel:+4368864697117">+43 688 6469 7117</a>. If it’s about an order, please include your order number.</p><p class="small">Never send your password or full payment-card details by email.</p>`);
 
   // Lists the customer's own orders, each with the option that still applies to it.
@@ -51,7 +51,7 @@ function helpPages(S, pages) {
         if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Yes, cancel it"; b.removeAttribute("aria-label"); return; }
         const o = l.find(x => x.number === b.dataset.cx); b.disabled = true;
         try { await A.cancel(o.number); toast(o.paid ? "Order cancelled. We’ll refund your payment." : "Order cancelled"); } catch (x) { toast(pages.say(x)); }
-        if (location.hash === "#cancel-order") { cancel(); S.focusTitle(); }
+        if (Routes.read(location) === "cancel-order") { cancel(); S.focusTitle(); }
       };
     });
   };

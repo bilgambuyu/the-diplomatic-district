@@ -1,0 +1,10 @@
+# Netlify. Real files always come first, so these only apply when a page does not exist.
+/products            /shop/          301
+/guides              /dress-codes/   301
+# A product just added in the dashboard has no file yet: the shop draws it.
+/products/*          /404.html       200
+# Working files are not part of the website.
+/supabase/*          /404.html       404!
+/tools/*             /404.html       404!
+/README.md           /404.html       404!
+/AGENTS.md           /404.html       404!
