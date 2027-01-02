@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
   const sessionId = String(obj.id || "");
 
   try {
-    if (event.type === "checkout.session.completed" && sessionId) {
+    if ((event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") && sessionId) {
       if (obj.payment_status !== "paid") {
         // Not paid yet (for example a delayed payment method). Leave the order pending.
         return new Response("pending", { status: 200 });
